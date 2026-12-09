@@ -13,7 +13,7 @@
     // ---------------- ciclo da cena ----------------
     S.enter = function (params) {
       S.params = Object.assign({}, params || {});
-      S.score = 0; S.coins = 0; S.lives = 3; S.frames = 0; S.kills = 0; S.hasKey = false;
+      S.score = 0; S.coins = 0; S.lives = 3; S.frames = 0; S.kills = 0; S.hasKey = false; S.finished = false;
       S.popups = []; S.parts = []; S.shake = 0;
       S.cape = J.data.hasCape();
       if (cfg.intro && !S.params.skipIntro) {
@@ -303,10 +303,10 @@
         if (e.t === 'enemy') {
           if (e.dead) continue;
           updateEnemy(e);
-          if (S.state === 'play' && !e.squash && overlap(P, e)) {
+          // Um inimigo derrotado fica inofensivo desde o primeiro quadro da animação.\n          // Isso impede uma colisão fatal no último quadro, antes de ele sumir da tela.\n          if (S.state === 'play' && !e.dead && !e.defeated && !e.squash && overlap(P, e)) {
             const stomp = P.vy > 0.5 && (P.y + P.h) - e.y < 9;
             if (stomp || P.star > 0) {
-              e.squash = 20; S.kills++; S.addScore(50, e.x + 7, e.y - 6); J.audio.sfx('stomp');
+              e.defeated = true; e.squash = 20; S.kills++; S.addScore(50, e.x + 7, e.y - 6); J.audio.sfx('stomp');
               if (stomp) P.vy = J.isDown('jump') ? -5.2 : -3.6;
               burst(e.x + 7, e.y + 6, 6, ['#fff', '#ffe14d']);
             } else S.hurt();
