@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#000000">
+<title>Justice</title>
+<meta name="claude:search" content="Justice é um jogo de plataforma 2D em pixel art 16 bits para navegador, jogado no celular ou no computador. O jogador escolhe um personagem de blocos e enfrenta três missões: resgatar um mascote no Pelourinho, vencer um robô no Farol da Barra e fazer tips numa gangorra na arena. Tem ranking compartilhado por jogador e por equipe, música chiptune e efeito de TV antiga.">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="stage">
+  <video id="introVid" src="assets/intro.mp4" muted playsinline loop autoplay preload="auto"></video>
+  <video id="cutVid" src="assets/cutscene1.mp4" playsinline preload="metadata"></video>
+  <canvas id="game" width="320" height="180"></canvas>
+  <form id="form" autocomplete="off" onsubmit="return false">
+    <input id="fName" maxlength="12" autocapitalize="characters" spellcheck="false" enterkeyhint="next" aria-label="Nome">
+    <input id="fTeam" maxlength="15" autocapitalize="characters" spellcheck="false" enterkeyhint="done" aria-label="Equipe">
+  </form>
+  <div id="crt"></div>
+</div>
+<div id="rotate"><div class="phone"></div><p>GIRE O CELULAR</p></div>
+
+<script src="js/engine.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/art.js"></script>
+<script src="js/data.js"></script>
+<script src="js/cutscene.js"></script>
+<script src="js/levels.js"></script>
+<script src="js/platformer.js"></script>
+<script src="js/scenes/intro.js"></script>
+<script src="js/scenes/cadastro.js"></script>
+<script src="js/scenes/personagem.js"></script>
+<script src="js/scenes/missao.js"></script>
+<script src="js/scenes/missao1.js"></script>
+<script src="js/scenes/missao2.js"></script>
+<script src="js/scenes/arena.js"></script>
+<script src="js/scenes/resultado.js"></script>
+<script src="js/scenes/ranking.js"></script>
+<script>
+  J.art.build();
+  J.data.getDb();
+  J.start('intro');
+</script>
+</body>
+</html>

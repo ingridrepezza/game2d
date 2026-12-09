@@ -1,0 +1,149 @@
+// =============================================================
+// JUSTICE — dados: jogador, capa, recordes e ranking online
+// =============================================================
+(function () {
+  const D = J.data = {};
+  D.MISSIONS = [
+    { n: 1, name: 'SALVE O JUSTINO', scene: 'missao1', phrase: 'RESGATE O JUSTINO NOS BECOS DO PELOURINHO!', maxScore: 40000 },
+    { n: 2, name: 'ENCONTRE A ILHA DA JUSTICE', scene: 'missao2', phrase: 'VENÇA O ROBÔ MALVADO E GANHE A CAPA!', maxScore: 45000 },
+    { n: 3, name: 'TREINO NA ARENA BIOBUZZ', scene: 'arena', phrase: 'FAÇA O MÁXIMO DE TIPS EM 2:30!', maxScore: 1500 }
+  ];
+  D.profile = Object.assign({ name: '', team: '', char: 'sofia' }, J.store.get('profile', {}));
+  D.saveProfile = () => J.store.set('profile', D.profile);
+  D.norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'x';
+  D.key = (name = D.profile.name, team = D.profile.team) => D.norm(name) + '__' + D.norm(team);
+  D.clean = (s, max) => String(s || '').replace(/[<>&"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, max).toUpperCase();
+
+  // ---------- capa e desbloqueios (local) ----------
+  D.capes = J.store.get('capes', {});
+  D.unlocks = J.store.get('unlocks', {});
+  D.hasCape = (k = D.key()) => !!D.capes[k];
+  D.giveCape = function () {
+    const k = D.key(); D.capes[k] = true; J.store.set('capes', D.capes);
+    D.withDb(db => db.doc('capes/' + k).set({ name: D.profile.name, team: D.profile.team, at: Date.now() })).catch(() => { });
+  };
+  D.justinoUnlocked = () => !!D.unlocks[D.key()];
+  D.unlockJustino = () => { D.unlocks[D.key()] = true; J.store.set('unlocks', D.unlocks); };
+
+  // ---------- recordes locais (deste aparelho) ----------
+  D.localBest = J.store.get('best', {}); // chave: m_key -> registro
+  D.better = (a, b) => !b || a.score > b.score || (a.score === b.score && (a.combo || 0) > (b.combo || 0)) || (a.score === b.score && (a.combo || 0) === (b.combo || 0) && (a.time || 1e9) < (b.time || 1e9));
+  D.myBest = function (m) {
+    const k = m + '_' + D.key();
+    const a = D.localBest[k], b = D.onlineBest && D.onlineBest[k];
+    if (a && b) return D.better(a, b) ? a : b;
+    return a || b || null;
+  };
+
+  // ---------- banco de dados online (capacidade db do artifact) ----------
+  D.db = null; D.dbState = 'carregando';
+  D.onlineBest = null; // mapa id->registro
+  let dbPromise = null;
+  D.getDb = function () {
+    if (dbPromise) return dbPromise;
+    dbPromise = new Promise(res => {
+      let done = false;
+      const fin = v => { if (!done) { done = true; D.db = v; D.dbState = v ? 'online' : 'local'; res(v); } };
+      setTimeout(() => fin(null), 15000);
+      let tries = 0;
+      const attempt = () => {
+        try {
+          if (window.claude && typeof window.claude.use === 'function') { window.claude.use('db').then(fin, () => fin(null)); return; }
+        } catch (e) { fin(null); return; }
+        if (++tries < 16) setTimeout(attempt, 500); else fin(null);
+      };
+      attempt();
+    });
+    return dbPromise;
+  };
+  D.withDb = async function (fn) { const db = await D.getDb(); if (!db) throw new Error('offline'); return fn(db); };
+
+  // ouvir o ranking compartilhado em tempo real
+  D.listeners = [];
+  D.onChange = fn => D.listeners.push(fn);
+  let subscribed = false;
+  D.subscribe = async function () {
+    if (subscribed) return; subscribed = true;
+    const db = await D.getDb();
+    if (!db) { D.emit(); return; }
+    try {
+      db.collection('best').onSnapshot(snap => {
+        const m = {};
+        snap.docs.forEach(d => { const v = d.data(); if (D.valid(v)) m[d.id] = v; });
+        D.onlineBest = m; D.emit();
+      }, () => { D.dbState = 'erro'; D.emit(); });
+    } catch (e) {
+      try { const snap = await db.collection('best').get(); const m = {}; snap.docs.forEach(d => { const v = d.data(); if (D.valid(v)) m[d.id] = v; }); D.onlineBest = m; } catch (_) { D.dbState = 'erro'; }
+      D.emit();
+    }
+  };
+  D.emit = () => D.listeners.forEach(f => { try { f(); } catch (e) { } });
+
+  // validação básica (bloqueia pontuações impossíveis)
+  D.valid = function (v) {
+    if (!v || typeof v !== 'object') return false;
+    const m = D.MISSIONS[(v.mission | 0) - 1]; if (!m) return false;
+    if (typeof v.score !== 'number' || v.score < 0 || v.score > m.maxScore || !isFinite(v.score)) return false;
+    if (typeof v.name !== 'string' || !v.name || v.name.length > 12) return false;
+    if (typeof v.team !== 'string' || !v.team || v.team.length > 15) return false;
+    if (v.mission === 3 && ((v.tips | 0) > 700 || v.score > (v.tips | 0) * 2)) return false;
+    return true;
+  };
+
+  // salvar partida: log em plays/ e melhor resultado em best/
+  D.submit = async function (rec) {
+    rec = Object.assign({
+      name: D.profile.name, team: D.profile.team, char: D.profile.char,
+      cape: D.hasCape(), at: Date.now()
+    }, rec);
+    rec.score = Math.max(0, Math.floor(rec.score));
+    if (!D.valid(rec)) return { ok: false, reason: 'invalida' };
+    const id = rec.mission + '_' + D.key(rec.name, rec.team);
+    const prevLocal = D.localBest[id];
+    if (D.better(rec, prevLocal)) { D.localBest[id] = rec; J.store.set('best', D.localBest); }
+    else if (prevLocal && prevLocal.cape !== rec.cape) { prevLocal.cape = rec.cape; prevLocal.char = rec.char; J.store.set('best', D.localBest); }
+    try {
+      const db = await D.getDb(); if (!db) return { ok: true, online: false };
+      const pid = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      await db.collection('plays').doc(pid).set(rec);
+      const ref = db.collection('best').doc(id);
+      const snap = await ref.get();
+      const cur = snap.exists ? snap.data() : null;
+      if (D.better(rec, cur)) await ref.set(rec);
+      else if (cur && (cur.cape !== rec.cape || cur.char !== rec.char)) await ref.set(Object.assign({}, cur, { cape: rec.cape, char: rec.char }));
+      return { ok: true, online: true };
+    } catch (e) { D.dbState = 'erro'; return { ok: true, online: false }; }
+  };
+
+  // capa salva online (recupera em outro aparelho)
+  D.syncCape = async function () {
+    try {
+      const db = await D.getDb(); if (!db) return;
+      const s = await db.doc('capes/' + D.key()).get();
+      if (s.exists && !D.hasCape()) { D.capes[D.key()] = true; J.store.set('capes', D.capes); }
+    } catch (e) { }
+  };
+
+  // lista ordenada de uma missão (melhor de cada jogador)
+  D.rankList = function (m) {
+    const src = Object.assign({}, D.localBest, D.onlineBest || {});
+    // se online, o online manda (com o local só para jogos ainda não sincronizados deste aparelho)
+    const list = [];
+    for (const id in src) {
+      const v = src[id]; if (!v || v.mission !== m) continue;
+      const loc = D.localBest[id]; const best = loc && D.better(loc, v) ? loc : v;
+      list.push(Object.assign({ id }, best));
+    }
+    list.sort((a, b) => b.score - a.score || (b.combo || 0) - (a.combo || 0) || (a.time || 0) - (b.time || 0) || a.at - b.at);
+    return list;
+  };
+  D.teamList = function (m) {
+    const t = {};
+    for (const r of D.rankList(m)) {
+      const k = D.norm(r.team);
+      if (!t[k]) t[k] = { team: r.team, score: 0, players: 0 };
+      t[k].score += r.score; t[k].players++;
+    }
+    return Object.values(t).sort((a, b) => b.score - a.score);
+  };
+})();
