@@ -142,17 +142,11 @@
     }
 
     function updateEnemy(e) {
-      // Inimigo derrotado não executa mais nenhuma ação.
+      // Inimigo derrotado é removido imediatamente e não executa mais ações.
       if (e.defeated) {
         e.vx = 0;
         e.vy = 0;
-
-        if (e.squash > 0) {
-          e.squash--;
-        } else {
-          e.dead = true;
-        }
-
+        e.dead = true;
         return;
       }
 
@@ -397,24 +391,25 @@
         if (e.t === 'enemy') {
           if (e.dead) continue;
           updateEnemy(e);
-          // Inimigo derrotado não pode causar dano durante a animação de saída.
           if (S.state === 'play' && !e.dead && !e.defeated && overlap(P, e)) {
+            const stomp = P.vy > 0.5 && P.y < e.y && (P.y + P.h) - e.y < 13;
 
-          const stomp = P.vy > 0.5 && P.y < e.y && (P.y + P.h) - e.y < 13;
+            if (stomp || P.star > 0) {
+              e.defeated = true;
+              e.dead = true;
+              e.vx = 0;
+              e.vy = 0;
 
-          if (stomp || P.star > 0) {
-            e.defeated = true;
-            e.squash = 20;
+              S.kills++;
+              S.addScore(50, e.x + 7, e.y - 6);
+              J.audio.sfx('stomp');
 
-            S.kills++;
-            S.addScore(50, e.x + 7, e.y - 6);
-            J.audio.sfx('stomp');
+              if (stomp) P.vy = J.isDown('jump') ? -5.2 : -3.6;
 
-            if (stomp) P.vy = J.isDown('jump') ? -5.2 : -3.6;
-
-            burst(e.x + 7, e.y + 6, 6, ['#fff', '#ffe14d']);
-          } else {
-            S.hurt();
+              burst(e.x + 7, e.y + 6, 6, ['#fff', '#ffe14d']);
+            } else {
+              S.hurt();
+            }
           }
         } else if (!e.got && S.state === 'play' && overlap(P, e)) collect(e);
       }
@@ -488,6 +483,7 @@
           break;
       }
     }
+
     function updateRescue() {
       const P = S.p, cg = S.cageEnt;
       P.vx = 0; P.vy = Math.min(5, P.vy + 0.25); moveBody(P);
