@@ -114,46 +114,138 @@
 
     // ---------------- inimigos ----------------
     function makeEnemy(kind, px, py) {
-      const e = { t: 'enemy', kind, x: px + 1, y: py + 4, w: 14, h: 12, vx: -(WALK_SPEED[kind] || 0), vy: 0, face: -1, x0: px, y0: py, tt: Math.random() * 100, alive: true, squash: 0 };
-      if (kind === 'pigeon' || kind === 'gull') { e.fly = true; e.mode = 'hover'; e.cd = 60; }
+      const e = {
+        t: 'enemy',
+        kind,
+        x: px + 1,
+        y: py + 4,
+        w: 14,
+        h: 12,
+        vx: -(WALK_SPEED[kind] || 0),
+        vy: 0,
+        face: -1,
+        x0: px,
+        y0: py,
+        tt: Math.random() * 100,
+        alive: true,
+        squash: 0,
+        defeated: false
+      };
+
+      if (kind === 'pigeon' || kind === 'gull') {
+        e.fly = true;
+        e.mode = 'hover';
+        e.cd = 60;
+      }
+
       return e;
     }
+
     function updateEnemy(e) {
+      // Inimigo derrotado não executa mais nenhuma ação.
+      if (e.defeated) {
+        e.vx = 0;
+        e.vy = 0;
+
+        if (e.squash > 0) {
+          e.squash--;
+        } else {
+          e.dead = true;
+        }
+
+        return;
+      }
+
       e.tt++;
-      if (e.squash) { e.squash--; if (e.squash === 0) e.dead = true; return; }
+
       if (e.kind === 'gull') {
-        const nx = e.x0 + Math.sin(e.tt * 0.02) * 40; e.face = nx < e.x ? -1 : 1; e.x = nx; e.y = e.y0 + Math.sin(e.tt * 0.06) * 6;
+        const nx = e.x0 + Math.sin(e.tt * 0.02) * 40;
+        e.face = nx < e.x ? -1 : 1;
+        e.x = nx;
+        e.y = e.y0 + Math.sin(e.tt * 0.06) * 6;
+
       } else if (e.kind === 'pigeon') {
         const P = S.p;
+
         if (e.mode === 'hover') {
-          const nx = e.x0 + Math.sin(e.tt * 0.025) * 24; e.face = nx < e.x ? -1 : 1; e.x = nx; e.y = e.y0 + Math.sin(e.tt * 0.08) * 3;
-          if (e.cd > 0) e.cd--;
-          else if (Math.abs(P.x - e.x) < 80 && P.y > e.y + 10 && S.state === 'play') { e.mode = 'dive'; e.tx = P.x; e.ty = P.y + 4; e.dt = 0; J.audio.sfx('shoot'); }
+          const nx = e.x0 + Math.sin(e.tt * 0.025) * 24;
+          e.face = nx < e.x ? -1 : 1;
+          e.x = nx;
+          e.y = e.y0 + Math.sin(e.tt * 0.08) * 3;
+
+          if (e.cd > 0) {
+            e.cd--;
+          } else if (
+            Math.abs(P.x - e.x) < 80 &&
+            P.y > e.y + 10 &&
+            S.state === 'play'
+          ) {
+            e.mode = 'dive';
+            e.tx = P.x;
+            e.ty = P.y + 4;
+            e.dt = 0;
+            J.audio.sfx('shoot');
+          }
+
         } else if (e.mode === 'dive') {
-          e.dt++; const dx = e.tx - e.x, dy = e.ty - e.y, d = Math.hypot(dx, dy) || 1;
-          e.x += dx / d * 2.3; e.y += dy / d * 2.3; e.face = dx < 0 ? -1 : 1;
+          e.dt++;
+
+          const dx = e.tx - e.x;
+          const dy = e.ty - e.y;
+          const d = Math.hypot(dx, dy) || 1;
+
+          e.x += dx / d * 2.3;
+          e.y += dy / d * 2.3;
+          e.face = dx < 0 ? -1 : 1;
+
           if (d < 4 || e.dt > 70) e.mode = 'back';
+
         } else {
-          const dx = e.x0 - e.x, dy = e.y0 - e.y, d = Math.hypot(dx, dy) || 1;
-          e.x += dx / d * 1.1; e.y += dy / d * 1.1; e.face = dx < 0 ? -1 : 1;
-          if (d < 2) { e.mode = 'hover'; e.cd = 110; e.tt = 0; }
+          const dx = e.x0 - e.x;
+          const dy = e.y0 - e.y;
+          const d = Math.hypot(dx, dy) || 1;
+
+          e.x += dx / d * 1.1;
+          e.y += dy / d * 1.1;
+          e.face = dx < 0 ? -1 : 1;
+
+          if (d < 2) {
+            e.mode = 'hover';
+            e.cd = 110;
+            e.tt = 0;
+          }
         }
+
       } else {
-        // andadores: viram em paredes e beiradas
+        // Inimigos terrestres.
         const sp = WALK_SPEED[e.kind] || 0.6;
-        if (e.minion && e.on && S.p) { const want = S.p.x < e.x ? -1 : 1; if (e.tt % 40 === 0) e.vx = want * sp; }
+
+        if (e.minion && e.on && S.p) {
+          const want = S.p.x < e.x ? -1 : 1;
+          if (e.tt % 40 === 0) e.vx = want * sp;
+        }
+
         if (!e.vx) e.vx = (e.face || -1) * sp;
+
         e.vy = Math.min(5, e.vy + 0.25);
         e.hitWall = 0;
+
         const vx0 = e.vx;
         moveBody(e);
-        if (e.hitWall) e.vx = -vx0;
-        else if (e.on) {
+
+        if (e.hitWall) {
+          e.vx = -vx0;
+        } else if (e.on) {
           const fx = e.vx > 0 ? e.x + e.w + 1 : e.x - 1;
           const below = tileAt(fx, e.y + e.h + 2);
-          if (!SOLID.has(below) && below !== '-' && !e.minion) e.vx = -e.vx;
+
+          if (!SOLID.has(below) && below !== '-' && !e.minion) {
+            e.vx = -e.vx;
+          }
         }
+
         e.face = e.vx < 0 ? -1 : 1;
+
         if (e.y > S.ph + 40) e.dead = true;
       }
     }
@@ -306,13 +398,23 @@
           if (e.dead) continue;
           updateEnemy(e);
           // Inimigo derrotado não pode causar dano durante a animação de saída.
-          if (S.state === 'play' && !e.dead && !e.defeated && !e.squash && overlap(P, e)) {
-            const stomp = P.vy > 0.5 && P.y < e.y && (P.y + P.h) - e.y < 13;
-            if (stomp || P.star > 0) {
-              e.defeated = true; e.squash = 20; S.kills++; S.addScore(50, e.x + 7, e.y - 6); J.audio.sfx('stomp');
-              if (stomp) P.vy = J.isDown('jump') ? -5.2 : -3.6;
-              burst(e.x + 7, e.y + 6, 6, ['#fff', '#ffe14d']);
-            } else S.hurt();
+          if (S.state === 'play' && !e.dead && !e.defeated && overlap(P, e)) {
+
+          const stomp = P.vy > 0.5 && P.y < e.y && (P.y + P.h) - e.y < 13;
+
+          if (stomp || P.star > 0) {
+            e.defeated = true;
+            e.squash = 20;
+
+            S.kills++;
+            S.addScore(50, e.x + 7, e.y - 6);
+            J.audio.sfx('stomp');
+
+            if (stomp) P.vy = J.isDown('jump') ? -5.2 : -3.6;
+
+            burst(e.x + 7, e.y + 6, 6, ['#fff', '#ffe14d']);
+          } else {
+            S.hurt();
           }
         } else if (!e.got && S.state === 'play' && overlap(P, e)) collect(e);
       }
