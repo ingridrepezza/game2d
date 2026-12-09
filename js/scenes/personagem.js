@@ -39,7 +39,7 @@ J.scenes.personagem = {
     J.rect(0, 0, J.W, J.H, '#0f1d5a');
     for (let i = -4; i < 24; i++) { c.fillStyle = i % 2 ? '#13246a' : '#0f1d5a'; c.beginPath(); c.moveTo(i * 20 + (J.frame * 0.2) % 40, 0); c.lineTo(i * 20 + 10 + (J.frame * 0.2) % 40, 0); c.lineTo(i * 20 - 50 + (J.frame * 0.2) % 40, 180); c.lineTo(i * 20 - 60 + (J.frame * 0.2) % 40, 180); c.fill(); }
     J.rect(0, 0, J.W, 26, '#e8243c'); J.rect(0, 26, J.W, 2, '#fff');
-    J.text('ESCOLHA SEU PERSONAGEM', 160, 6, { align: 'center', scale: 2, color: '#fff', shadow: '#7a0a18' });
+    J.text('ESCOLHA SEU PERSONAGEM', 148, 6, { align: 'center', scale: 2, color: '#fff', shadow: '#7a0a18' });
     list.forEach((d, i) => {
       const r = this.cell(i), on = i === this.sel, lk = this.locked(i);
       const border = on ? (J.blink(16) ? '#ffe14d' : '#fff') : '#6a7ab8';

@@ -98,11 +98,33 @@ function recomputeTouch() {
   for (const id in J.pointers) { const a = J.pointers[id].btn; if (a) for (const k of a) J.touchHeld[k] = true; }
   for (const a in J.touchHeld) if (!prev[a]) J.pressed[a] = true;
 }
+// ---------- tela cheia (celular) ----------
+J.fsSupported = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+J.isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+J.enterFull = function () {
+  if (!J.fsSupported || J.isFull()) return;
+  const el = document.documentElement, rq = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (!rq) return;
+  const lock = () => { try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => { }); } catch (e) { } setTimeout(J.resize, 250); };
+  try { const pr = rq.call(el, { navigationUI: 'hide' }); if (pr && pr.then) pr.then(lock).catch(() => { J.fsRefused = true; }); else lock(); }
+  catch (e) { J.fsRefused = true; }
+};
+J.exitFull = function () { try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) { } };
+J.fsBtnRect = () => ({ x: J.scene && J.scene.pausable ? 267 : 285, y: 2, w: 15, h: 13 });
+J.showFsBtn = () => J.isTouch && J.fsSupported && !J.fsRefused;
+document.addEventListener('fullscreenchange', () => setTimeout(J.resize, 100));
+document.addEventListener('webkitfullscreenchange', () => setTimeout(J.resize, 100));
+
 J.canvas.addEventListener('pointerdown', e => {
   e.preventDefault();
   if (e.pointerType === 'touch') J.isTouch = true;
   J.audio && J.audio.unlock();
   const p = J.toGame(e);
+  // botão de tela cheia (precisa rodar dentro do toque)
+  const fr = J.fsBtnRect();
+  if (J.showFsBtn() && p.x >= fr.x - 2 && p.x < fr.x + fr.w + 2 && p.y < fr.y + fr.h + 4) { J.isFull() ? J.exitFull() : J.enterFull(); return; }
+  // primeiro toque no PLAY já coloca em tela cheia
+  if (J.isTouch && !J.fsAsked && J.sceneName === 'intro') { J.fsAsked = true; J.enterFull(); }
   const btn = touchButtonAt(p);
   J.pointers[e.pointerId] = { btn };
   if (btn) recomputeTouch(); else J.taps.push(p);
@@ -299,6 +321,14 @@ function drawCornerButtons() {
   c.fillRect(b.x + 3, b.y + 5, 2, 3); c.fillRect(b.x + 5, b.y + 4, 1, 5); c.fillRect(b.x + 6, b.y + 3, 1, 7);
   if (J.settings.muted) { c.fillStyle = '#ff4d5e'; for (let i = 0; i < 5; i++) { c.fillRect(b.x + 8 + i, b.y + 4 + i, 1, 1); c.fillRect(b.x + 12 - i, b.y + 4 + i, 1, 1); } }
   else { c.fillRect(b.x + 9, b.y + 5, 1, 3); c.fillRect(b.x + 11, b.y + 3, 1, 7); }
+  if (J.showFsBtn()) { // ícone de tela cheia
+    const f = J.fsBtnRect(), full = J.isFull();
+    J.rect(f.x, f.y, f.w, f.h, 'rgba(0,0,0,0.55)'); c.fillStyle = '#fff';
+    const L = (x, y, dx, dy) => { c.fillRect(f.x + x, f.y + y, 3 * dx || 1, 1); c.fillRect(f.x + x, f.y + y, 1, 3 * dy || 1); };
+    if (!full) { c.fillRect(f.x + 3, f.y + 2, 3, 1); c.fillRect(f.x + 3, f.y + 2, 1, 3); c.fillRect(f.x + 9, f.y + 2, 3, 1); c.fillRect(f.x + 11, f.y + 2, 1, 3); c.fillRect(f.x + 3, f.y + 10, 3, 1); c.fillRect(f.x + 3, f.y + 8, 1, 3); c.fillRect(f.x + 9, f.y + 10, 3, 1); c.fillRect(f.x + 11, f.y + 8, 1, 3); }
+    else { c.fillRect(f.x + 3, f.y + 4, 3, 1); c.fillRect(f.x + 5, f.y + 2, 1, 3); c.fillRect(f.x + 9, f.y + 4, 3, 1); c.fillRect(f.x + 9, f.y + 2, 1, 3); c.fillRect(f.x + 3, f.y + 8, 3, 1); c.fillRect(f.x + 5, f.y + 8, 1, 3); c.fillRect(f.x + 9, f.y + 8, 3, 1); c.fillRect(f.x + 9, f.y + 8, 1, 3); }
+    void L;
+  }
   if (J.scene && J.scene.pausable) {
     const p = J.pauseBtn;
     J.rect(p.x, p.y, p.w, p.h, 'rgba(0,0,0,0.55)');

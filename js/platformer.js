@@ -637,7 +637,7 @@
       // moedas e pontos
       ART.drawSpr(c, 'coin', 0, 196, 3);
       J.text('x' + S.coins, 209, 5, { color: '#ffe14d', shadow: true });
-      J.text(String(S.score).padStart(6, '0'), 280, 5, { align: 'right', color: '#fff', shadow: true });
+      J.text(String(S.score).padStart(6, '0'), J.showFsBtn() ? 263 : 280, 5, { align: 'right', color: '#fff', shadow: true });
       // barra do chefão
       if (S.boss && S.boss.state !== 'enter') {
         J.text('ROBÔ MALVADO', 160, 16, { align: 'center', color: '#ff6060', shadow: true });
