@@ -245,6 +245,8 @@
       J.audio.sfx(cause === 'water' ? 'splash' : 'hurt');
       if (cause === 'water') burst(P.x + 5, P.y + P.h, 14, ['#8ac8f0', '#fff', '#3a8ae0']);
       S.shake = 8;
+      // A terceira vida encerra a fase e abre o resultado sem outra tentativa/respawn.
+      if (S.lives <= 0) S.finish(false);
     };
     function respawn() {
       const P = S.p;
@@ -303,8 +305,9 @@
         if (e.t === 'enemy') {
           if (e.dead) continue;
           updateEnemy(e);
-          // Um inimigo derrotado fica inofensivo desde o primeiro quadro da animação.\n          // Isso impede uma colisão fatal no último quadro, antes de ele sumir da tela.\n          if (S.state === 'play' && !e.dead && !e.defeated && !e.squash && overlap(P, e)) {
-            const stomp = P.vy > 0.5 && (P.y + P.h) - e.y < 9;
+          // Inimigo derrotado não pode causar dano durante a animação de saída.
+          if (S.state === 'play' && !e.dead && !e.defeated && !e.squash && overlap(P, e)) {
+            const stomp = P.vy > 0.5 && P.y < e.y && (P.y + P.h) - e.y < 13;
             if (stomp || P.star > 0) {
               e.defeated = true; e.squash = 20; S.kills++; S.addScore(50, e.x + 7, e.y - 6); J.audio.sfx('stomp');
               if (stomp) P.vy = J.isDown('jump') ? -5.2 : -3.6;
