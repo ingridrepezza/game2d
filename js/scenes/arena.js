@@ -10,7 +10,9 @@
   const FS = 154, FX = Math.round((320 - FS) / 2), FY = 24, T = FS / 6, ROUND = 150 * 60;
   const K = FS / 761; // escala da imagem de referência (761 px)
   const M = (px, py) => ({ x: FX + px * K, y: FY + py * K });
-  const CAP = 3, NEED = 3, RANGE = 62;
+  const CAP = 3, NEED = 3, RANGE = 62, TIP_PTS = 20, PARK_PTS = 5;
+  const PARK = { x: FX + 2 * K, y: FY + 132 * K, w: 48 * K, h: 112 * K }; // área da aliança vermelha (estacionamento)
+  const parked = r => r.x > PARK.x && r.x < PARK.x + PARK.w && r.y > PARK.y && r.y < PARK.y + PARK.h;
   // estrutura central (bloqueia o robô)
   const HIVE = { x: FX + 245 * K, y: FY + 245 * K, w: 270 * K, h: 245 * K };
   const CELLS = { top: M(308, 296), bot: M(308, 440) };
@@ -54,9 +56,9 @@
   function popup(text, x, y, c, big) { A.popups.push({ text, x, y, t: 60, c, big }); }
   function tip() {
     A.tips++; A.combo++; A.maxCombo = Math.max(A.maxCombo, A.combo);
-    const pts = A.combo >= 5 ? 2 : 1; A.score += pts;
+    const pts = A.combo >= 5 ? TIP_PTS * 2 : TIP_PTS; A.score += pts;
     const cp = CELLS[A.active];
-    popup('+' + pts, cp.x, cp.y - 10, pts > 1 ? '#ffe14d' : '#fff', true);
+    popup('+' + pts, cp.x, cp.y - 10, pts > TIP_PTS ? '#ffe14d' : '#fff', true);
     popup('TIP!', HIVE.x + HIVE.w / 2, HIVE.y - 6, '#7af0a0');
     if (A.combo === 5) popup('COMBO x2!', 160, 70, '#ff7ab0');
     A.active = A.active === 'top' ? 'bot' : 'top'; A.fill = 0; A.tilt = -A.tilt;
@@ -106,7 +108,12 @@
     } else if (A.state === 'play') {
       A.timeLeft--;
       if (A.timeLeft === 30 * 60) { J.audio.tempo = 1.28; popup('ÚLTIMOS 30 SEGUNDOS!', 160, 80, '#ff6060'); }
-      if (A.timeLeft <= 0) { A.state = 'end'; A.t = 0; J.audio.stopMusic(); J.audio.sfx('go'); J.audio.sfx('cheer'); }
+      if (A.timeLeft === 15 * 60) popup('ESTACIONE NA ÁREA VERMELHA!', 160, 92, '#ffe14d');
+      if (A.timeLeft <= 0) {
+        A.state = 'end'; A.t = 0; J.audio.stopMusic(); J.audio.sfx('go'); J.audio.sfx('cheer');
+        A.parked = parked(A.p);
+        if (A.parked) { A.score += PARK_PTS; popup('ESTACIONADO! +' + PARK_PTS, A.p.x, A.p.y - 16, '#7af0a0'); J.audio.sfx('item'); }
+      }
       // obstáculos com o tempo: poças e caixas
       const elapsed = 1 - A.timeLeft / ROUND;
       if (--A.puddleT <= 0) { A.puddleT = (720 - elapsed * 360) * (late ? 0.6 : 1); spawnPuddle(); }
@@ -201,7 +208,7 @@
     if (A.state === 'done') return; A.state = 'done';
     const pb = A.prevBest;
     const record = A.score > 0 && (!pb || A.score > pb.score || (A.score === pb.score && A.maxCombo > pb.combo));
-    const lines = [['TIPS', A.tips], ['MAIOR COMBO', A.maxCombo], ['RECORDE PESSOAL', record ? A.score : (pb ? pb.score : 0)]];
+    const lines = [['TIPS x' + TIP_PTS, A.tips + ' = ' + (A.score - (A.parked ? PARK_PTS : 0))], ['ESTACIONAMENTO', A.parked ? '+' + PARK_PTS : 'NÃO'], ['MAIOR COMBO', A.maxCombo], ['RECORDE PESSOAL', record ? A.score : (pb ? pb.score : 0)]];
     J.go('resultado', { mission: 3, win: record, newRecord: record, score: A.score, tips: A.tips, combo: A.maxCombo, lines, toBeat: pb ? pb.score : 0 });
   }
 
@@ -227,6 +234,11 @@
     tape(0, 124, 58, 132, '#e8243c'); tape(50, 124, 58, 252, '#e8243c'); tape(0, 244, 58, 252, '#e8243c');
     tape(700, 508, 761, 516, '#3a5ae0'); tape(700, 508, 708, 636, '#3a5ae0'); tape(700, 628, 761, 636, '#3a5ae0');
     tape(0, 750, 122, 758, '#e8243c'); tape(636, 2, 761, 10, '#3a5ae0');
+    // estacionamento (pisca no fim)
+    if (!preview && A.state === 'play' && A.timeLeft < 20 * 60) {
+      c.globalAlpha = J.blink(30) ? 0.35 : 0.15; c.fillStyle = '#e8243c'; c.fillRect(Math.round(PARK.x), Math.round(PARK.y), Math.round(PARK.w), Math.round(PARK.h)); c.globalAlpha = 1;
+      J.text('P', PARK.x + PARK.w / 2, PARK.y + PARK.h / 2 - 3, { align: 'center', color: '#fff', shadow: true });
+    }
     // estrutura central: colmeias (seesaw)
     drawHive(c, preview);
     // poças
@@ -342,7 +354,7 @@
       J.rect(0, 62, J.W, 58, 'rgba(5,6,20,0.82)');
       J.text(s, 160, 66, { align: 'center', scale: 3, color: n > 0 ? '#fff' : '#3fe07a', shadow: '#1b2f7a' });
       J.text('PEGUE PÓLEN E LANCE NA CÉLULA ACESA!', 160, 94, { align: 'center', color: '#ffe14d', shadow: true });
-      J.text('3 PÓLENS = A COLMEIA TOMBA = 1 TIP', 160, 105, { align: 'center', color: '#fff', shadow: true });
+      J.text('3 PÓLENS = 1 TIP = ' + TIP_PTS + ' PTS - ESTACIONAR NO FIM = ' + PARK_PTS, 160, 105, { align: 'center', color: '#fff', shadow: true });
       J.text(J.isTouch ? 'DIRECIONAL MOVE - LANÇAR ARREMESSA' : 'SETAS/WASD MOVEM - ESPAÇO LANÇA', 160, 114, { align: 'center', color: '#8a94c8' });
     }
     if (A.state === 'end' || A.state === 'done') {

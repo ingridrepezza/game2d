@@ -23,7 +23,7 @@
     { id: 'justino', name: 'JUSTINO', role: 'MASCOTE', donkey: true, locked: true }
   ];
   ART.charById = id => ART.CHARS.find(c => c.id === id) || ART.CHARS[0];
-  const FW = 16, FH = 24, NF = 7; // quadros: 0 parado,1-2 andar,3 pulo,4 dano,5-6 comemorar
+  const FW = 16, FH = 24, NF = 8; // quadros: 0 parado,1-2 andar,3 pulo,4 dano,5-6 comemorar,7 agachado
 
   function px(x, X, Y, w, h, c) { x.fillStyle = c; x.fillRect(X, Y, w, h); }
   function drawHuman(g, d, f, ox) {
@@ -145,7 +145,12 @@
   ART.buildChars = function () {
     for (const d of ART.CHARS) {
       const [c, g] = mk(FW * NF, FH);
-      for (let f = 0; f < NF; f++) d.donkey ? drawDonkey(g, f, f * FW) : drawHuman(g, d, f, f * FW);
+      for (let f = 0; f < 7; f++) d.donkey ? drawDonkey(g, f, f * FW) : drawHuman(g, d, f, f * FW);
+      // agachado: cabeça e tronco descem, pernas dobradas para os lados
+      g.drawImage(c, 0, 0, FW, 19, 7 * FW, 5, FW, 19);
+      const leg = d.donkey ? '#8b5a3a' : '#1c1c22', shoe = d.donkey ? '#3c2414' : '#0c0c10';
+      g.fillStyle = leg; g.fillRect(7 * FW + 2, 22, 4, 1); g.fillRect(7 * FW + 10, 22, 4, 1);
+      g.fillStyle = shoe; g.fillRect(7 * FW + 1, 23, 5, 1); g.fillRect(7 * FW + 10, 23, 5, 1);
       ART.sheets[d.id] = c;
       // silhueta (personagem bloqueado)
       const [s, sg] = mk(FW * NF, FH); sg.drawImage(c, 0, 0); sg.globalCompositeOperation = 'source-in'; sg.fillStyle = '#05081c'; sg.fillRect(0, 0, s.width, s.height);
@@ -310,6 +315,35 @@
     const armY = f === 1 ? 18 : 28;
     P(-2, armY, 6, 14, MD); P(44, armY, 6, 14, MD); P(-3, armY + 13, 8, 5, M); P(43, armY + 13, 8, 5, M);
     P(8, 44, 12, 8, MD); P(28, 44, 12, 8, MD); P(6, 52, 16, 4, '#3a3e4a'); P(26, 52, 16, 4, '#3a3e4a');
+    c.restore();
+  };
+
+  // ---------------- BRINDES (relatório) ----------------
+  ART.GIFTS = {
+    tattoo: { name: 'TATUAGEM', req: 'FASE 1' },
+    keychain: { name: 'CHAVEIRO', req: 'FASE 2' },
+    pin: { name: 'PIN', req: 'VENCER' }
+  };
+  function star(c, x, y, col) { // estrela pixelada 7x7
+    c.fillStyle = col; c.fillRect(x + 3, y, 1, 2); c.fillRect(x, y + 2, 7, 1); c.fillRect(x + 1, y + 3, 5, 1); c.fillRect(x + 2, y + 4, 3, 1); c.fillRect(x + 1, y + 5, 2, 1); c.fillRect(x + 4, y + 5, 2, 1); c.fillRect(x + 1, y + 6, 1, 1); c.fillRect(x + 5, y + 6, 1, 1);
+  }
+  ART.drawGift = function (c, id, x, y, on) {
+    x = Math.round(x); y = Math.round(y);
+    c.save(); if (!on) c.globalAlpha = 0.28;
+    const P = (X, Y, w, h, col) => { c.fillStyle = col; c.fillRect(x + X, y + Y, w, h); };
+    if (id === 'tattoo') { // cartela de tatuagem
+      P(2, 0, 16, 20, '#d8dce8'); P(3, 1, 14, 18, '#fff'); P(14, 1, 3, 3, '#d8dce8');
+      star(c, x + 6, y + 4, '#1b2f7a'); P(5, 13, 10, 2, '#e8243c'); P(7, 16, 6, 1, '#1b2f7a');
+    } else if (id === 'keychain') { // chaveiro com tag
+      c.strokeStyle = '#c8ccd8'; c.lineWidth = 1.5; c.beginPath(); c.arc(x + 10, y + 4, 3.5, 0, 7); c.stroke();
+      P(9, 7, 2, 3, '#c8ccd8'); P(4, 9, 12, 11, '#1b2f7a'); P(5, 10, 10, 1, '#3a5ae0'); P(4, 17, 12, 1, '#e8243c'); P(4, 18, 12, 1, '#fff');
+      star(c, x + 7, y + 10, '#fff');
+    } else { // pin redondo
+      c.fillStyle = '#e8243c'; c.beginPath(); c.arc(x + 10, y + 10, 9.5, 0, 7); c.fill();
+      c.fillStyle = '#fff'; c.beginPath(); c.arc(x + 10, y + 10, 7.5, 0, 7); c.fill();
+      c.fillStyle = '#1b2f7a'; c.beginPath(); c.arc(x + 10, y + 10, 5.5, 0, 7); c.fill();
+      star(c, x + 7, y + 7, '#fff'); P(3, 3, 2, 2, '#ffd23c');
+    }
     c.restore();
   };
 

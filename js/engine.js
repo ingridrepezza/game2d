@@ -69,7 +69,8 @@ J.touchHeld = {};
 J.touchButtons = [
   { act: 'left', x: 30, y: 152, r: 17 },
   { act: 'right', x: 72, y: 152, r: 17 },
-  { act: 'jump', x: 290, y: 150, r: 20 }
+  { act: 'jump', x: 290, y: 150, r: 20 },
+  { act: 'down', x: 51, y: 120, r: 12 }
 ];
 J.showTouch = false;
 J.touchMode = 'lr'; // 'lr' = esquerda/direita + pulo | 'pad' = direcional 4 lados + lançar
@@ -86,6 +87,7 @@ function touchButtonAt(p) {
     if (p.y > 105 && p.x > 245) return ['action'];
     return null;
   }
+  if (J.touchPower && Math.hypot(p.x - 248, p.y - 132) < 18) return ['action'];
   for (const b of J.touchButtons) if (Math.hypot(p.x - b.x, p.y - b.y) < b.r + 6) return [b.act];
   if (p.y > 110 && p.x < 100) return [p.x < 51 ? 'left' : 'right'];
   if (p.y > 110 && p.x > 250) return ['jump'];
@@ -250,7 +252,7 @@ J.switchNow = function (name, params = {}) {
   if (J.scene && J.scene.exit) J.scene.exit();
   J.paused = false;
   J.scene = J.scenes[name]; J.sceneName = name;
-  J.showTouch = false; J.touchMode = 'lr';
+  J.showTouch = false; J.touchMode = 'lr'; J.touchPower = false;
   J.taps = []; J.pressed = {};
   if (J.scene.enter) J.scene.enter(params);
 };
@@ -319,7 +321,8 @@ function drawTouch() {
     disc(P.x, P.y - 22, 12, H.up, '▲'); disc(P.x, P.y + 22, 12, H.down, '▼');
     disc(288, 146, 22, H.action, 'LANÇAR');
   } else {
-    for (const b of J.touchButtons) disc(b.x, b.y, b.r, J.touchHeld[b.act], b.act === 'left' ? '◄' : b.act === 'right' ? '►' : 'PULO');
+    for (const b of J.touchButtons) disc(b.x, b.y, b.r, J.touchHeld[b.act], b.act === 'left' ? '◄' : b.act === 'right' ? '►' : b.act === 'down' ? '▼' : 'PULO');
+    if (J.touchPower) disc(248, 132, 14, J.touchHeld.action, 'PODER');
   }
   c.globalAlpha = 1;
 }

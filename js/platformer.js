@@ -14,8 +14,10 @@
     S.enter = function (params) {
       S.params = Object.assign({}, params || {});
       S.score = 0; S.coins = 0; S.lives = 3; S.frames = 0; S.kills = 0; S.hasKey = false;
-      S.popups = []; S.parts = []; S.shake = 0;
+      S.powers = { dbl: false, shield: false, ray: false }; S.shieldOn = false; S.shieldT = 0; S.shots = [];
+      S.popups = []; S.parts = []; S.shake = 0; S.finished = false; S.cleared = 0;
       S.cape = J.data.hasCape();
+      if (S.cape) S.powers.ray = true; // capa da Justice: tiro triplo
       if (cfg.intro && !S.params.skipIntro) {
         S.state = 'intro'; S.pausable = false;
         S.cut = new J.Cutscene(cfg.intro(S), () => { S.params.skipIntro = true; S.loadPhase(0); });
@@ -40,6 +42,7 @@
           else if (ch === 'h') S.ents.push({ t: 'heart', x: px + 2, y: py + 2, w: 12, h: 12 });
           else if (ch === '*') S.ents.push({ t: 'star', x: px + 2, y: py + 2, w: 12, h: 12 });
           else if (ch === 'k') S.ents.push({ t: 'key', x: px + 2, y: py + 2, w: 12, h: 12 });
+          else if (ch === 'U' || ch === 'Q' || ch === 'Z') S.ents.push({ t: 'orb', power: { U: 'dbl', Q: 'shield', Z: 'ray' }[ch], x: px + 1, y: py + 1, w: 14, h: 14 });
           else if (ch === 'F') S.ents.push({ t: 'flag', x: px, y: (y + 1) * TS - 32, w: 16, h: 32, on: false });
           else if (ch === 'G') S.ents.push({ t: 'goal', x: px - 8, y: (y + 1) * TS - 48, w: 32, h: 48 });
           else if (ch === 'J') S.ents.push({ t: 'cage', x: px - 8, y: (y + 1) * TS - 40, w: 32, h: 40, open: false });
@@ -60,8 +63,14 @@
       S.cam = { x: J.clamp(S.p.x - 140, 0, S.pw - J.W), y: J.clamp(S.p.y - 100, 0, Math.max(0, S.ph - J.H)) };
       S.renderMap();
       S.state = 'play'; S.pausable = true; S.t = 0;
-      S.banner = { text: def.title, sub: def.hint || '', t: 170 };
-      S.boss = def.boss ? makeBoss() : null; S.bossDead = false; S.reward = null;
+      S.banner = { text: def.title, sub: def.hint || (S.cape && i === 0 ? 'CAPA DA JUSTICE: TIRO TRIPLO (' + (J.isTouch ? 'BOTÃO PODER' : 'J OU ENTER') + ')' : ''), t: 170 };
+      S.boss = def.boss ? makeBoss() : null; S.bossDead = false; S.reward = null; S.shots = [];
+      if (def.boss) {
+        S.powers.ray = true; S.powers.dbl = true; S.powered = true;
+        if (S.powers.shield) S.shieldOn = true;
+        S.banner = { text: 'VOCÊ GANHOU O PODER DA JUSTICE!', sub: (J.isTouch ? 'TOQUE EM PODER' : 'APERTE J OU ENTER') + ' PARA LANÇAR RAIOS + PULO DUPLO', t: 260 };
+        S.burst(S.spawn.x + 5, S.spawn.y + 10, 40, ['#ffe14d', '#fff', '#1b2f7a', '#e8243c']);
+      } else S.powered = false;
       J.audio.music(def.music);
     };
 
@@ -128,7 +137,7 @@
         if (e.mode === 'hover') {
           const nx = e.x0 + Math.sin(e.tt * 0.025) * 24; e.face = nx < e.x ? -1 : 1; e.x = nx; e.y = e.y0 + Math.sin(e.tt * 0.08) * 3;
           if (e.cd > 0) e.cd--;
-          else if (Math.abs(P.x - e.x) < 80 && P.y > e.y + 10 && S.state === 'play') { e.mode = 'dive'; e.tx = P.x; e.ty = P.y + 4; e.dt = 0; J.audio.sfx('shoot'); }
+          else if (Math.abs(P.x - e.x) < 80 && P.y > e.y + 10 && S.state === 'play') { e.mode = 'dive'; e.tx = P.x; e.ty = P.y + P.h - 30; e.dt = 0; J.audio.sfx('shoot'); }
         } else if (e.mode === 'dive') {
           e.dt++; const dx = e.tx - e.x, dy = e.ty - e.y, d = Math.hypot(dx, dy) || 1;
           e.x += dx / d * 2.3; e.y += dy / d * 2.3; e.face = dx < 0 ? -1 : 1;
@@ -170,9 +179,10 @@
         case 'enter': if (gravity()) { S.shake = 20; J.audio.sfx('boom'); } if (B.t > 90) go('idle'); break;
         case 'idle': if (B.t > 50 / sm) go(['shoot', 'jump', 'minions'][B.atk++ % 3]); break;
         case 'shoot':
+          if (B.t === 1) { B.high = Math.random() < 0.5; S.popup(B.high ? 'AGACHE!' : 'PULE!', B.x + 20, B.y - 8, '#ffe14d'); }
           if (B.t % Math.floor(34 / sm) === 0 && B.shots < 3) {
             B.shots++; J.audio.sfx('shoot');
-            S.haz.push({ kind: 'shot', x: B.face < 0 ? B.x - 10 : B.x + B.w, y: 160 - 13, w: 10, h: 6, vx: B.face * 2.3 * sm, vy: 0 });
+            S.haz.push({ kind: 'shot', x: B.face < 0 ? B.x - 10 : B.x + B.w, y: B.high ? 160 - 24 : 160 - 13, w: 10, h: 6, vx: B.face * 2.3 * sm, vy: 0 });
           }
           if (B.shots >= 3 && B.t > 34 / sm * 3 + 30) go('stun');
           break;
@@ -215,15 +225,19 @@
       const hb = { x: B.x, y: B.y, w: B.w, h: B.h };
       if (overlap(P, hb)) {
         const fromTop = P.vy > 0 && P.y + P.h - B.y < 12;
-        if (fromTop && B.state === 'stun') {
-          B.hp--; B.flash = 30; P.vy = -5; J.audio.sfx('clank'); J.audio.sfx('stomp'); S.shake = 8;
-          burst(P.x + 5, B.y, 12, ['#fff', '#ffe14d']);
-          if (B.hp <= 0) { go('dying'); B.vx = 0; S.popup('BOOM!', B.x + 20, B.y - 6, '#ffe14d'); }
-          else { go('hurt'); S.popup('ACERTO ' + (5 - B.hp) + '/5', B.x + 20, B.y - 6, '#fff'); }
-        } else if (fromTop) { P.vy = -4.2; J.audio.sfx('clank'); }
+        if (fromTop && B.state === 'stun') { P.vy = -5; S.bossHit(P.x + 5, B.y); }
+        else if (fromTop) { P.vy = -4.2; J.audio.sfx('clank'); }
         else if (B.state !== 'stun' && B.state !== 'hurt') S.hurt();
       }
     }
+    S.bossHit = function (hx, hy) {
+      const B = S.boss; if (!B || B.state !== 'stun') return false;
+      B.hp--; B.flash = 30; J.audio.sfx('clank'); J.audio.sfx('stomp'); S.shake = 8;
+      burst(hx, hy, 12, ['#fff', '#ffe14d']);
+      B.state = B.hp <= 0 ? 'dying' : 'hurt'; B.t = 0; B.vx = 0; B.shots = 0; B.t2 = null;
+      S.popup(B.hp <= 0 ? 'BOOM!' : 'ACERTO ' + (5 - B.hp) + '/5', B.x + 20, B.y - 6, B.hp <= 0 ? '#ffe14d' : '#fff');
+      return true;
+    };
     S.bossDraw = function (c) {
       const B = S.boss; if (!B) return;
       const f = B.state === 'stun' ? 2 : (B.state === 'shoot' || (B.state === 'minions' && B.t < 40) || (B.state === 'jump' && B.t < 20)) ? 1 : 0;
@@ -241,6 +255,10 @@
       const P = S.p;
       if (S.state !== 'play') return;
       if (cause !== 'fall' && cause !== 'water' && (P.inv > 0 || P.star > 0)) return;
+      if (cause !== 'fall' && cause !== 'water' && S.shieldOn) {
+        S.shieldOn = false; S.shieldT = 900; P.inv = 90; P.vy = -3; J.audio.sfx('clank');
+        S.popup('ESCUDO!', P.x + 5, P.y - 8, '#7af0ff'); burst(P.x + 5, P.y + 10, 16, ['#7af0ff', '#fff']); return;
+      }
       S.lives--; S.state = 'dead'; S.t = 0; P.vy = cause === 'fall' ? 0 : -4.5; P.vx = 0;
       J.audio.sfx(cause === 'water' ? 'splash' : 'hurt');
       if (cause === 'water') burst(P.x + 5, P.y + P.h, 14, ['#8ac8f0', '#fff', '#3a8ae0']);
@@ -248,7 +266,7 @@
     };
     function respawn() {
       const P = S.p;
-      Object.assign(P, { x: S.check.x, y: S.check.y, vx: 0, vy: 0, inv: 120, star: 0, ride: null, face: 1 });
+      Object.assign(P, { x: S.check.x, y: S.check.y, vx: 0, vy: 0, inv: 120, star: 0, ride: null, face: 1, crouch: false, h: 22 });
       S.haz = [];
       if (S.boss) { Object.assign(S.boss, { x: 240, y: 160 - 52, vx: 0, vy: 0, state: 'idle', t: 0 }); S.ents.forEach(e => { if (e.minion) e.dead = true; }); }
       S.state = 'play';
@@ -264,7 +282,18 @@
         lines.push(['VIDAS x300', '+' + lifeB], ['BÔNUS TEMPO', '+' + timeB]);
       }
       lines.push(['TEMPO', J.fmtTime(secs)]);
-      J.go('resultado', { mission: cfg.mission, win, score: S.score, time: secs, lines });
+      const cleared = win ? 3 : Math.min(3, S.cleared);
+      const gifts = [];
+      if (cleared >= 1) gifts.push('tattoo');
+      if (cleared >= 2) gifts.push('keychain');
+      if (win) gifts.push('pin');
+      const powers = Object.keys(S.powers).filter(k => S.powers[k]);
+      const report = {
+        coins: S.coins, kills: S.kills, cleared, total: 3, lives: Math.max(0, S.lives), powers, cape: S.cape,
+        bonus: win ? (lines.find(l => l[0] === 'VIDAS x300') ? (S.lives * 300 + Math.max(0, 300 - secs) * 5) : 0) : 0,
+        bossHp: cfg.mission === 2 && S.def && S.def.boss && !win && S.boss ? S.boss.hp : null
+      };
+      J.go('resultado', { mission: cfg.mission, win, score: S.score, time: secs, lines, report, gifts });
     };
 
     // ---------------- atualização ----------------
@@ -273,7 +302,7 @@
       S.t++; if (S.shake) S.shake--;
       if (S.banner && S.banner.t > 0) S.banner.t--;
       const P = S.p;
-      J.showTouch = S.state === 'play';
+      J.showTouch = S.state === 'play'; J.touchPower = !!S.powers.ray;
       if (S.state === 'play' || S.state === 'dead') S.frames++;
 
       // plataformas móveis
@@ -314,6 +343,21 @@
         } else if (!e.got && S.state === 'play' && overlap(P, e)) collect(e);
       }
       S.ents = S.ents.filter(e => !e.dead);
+      // raios do jogador
+      for (const sh of S.shots) {
+        sh.x += sh.vx; sh.y += sh.vy || 0; sh.life--;
+        if (sh.life <= 0 || solid(sh.x + 3, sh.y + 3)) { sh.dead = true; continue; }
+        const box = { x: sh.x, y: sh.y, w: 6, h: 6 };
+        for (const e of S.ents) if (e.t === 'enemy' && !e.squash && !e.dead && overlap(box, e)) {
+          e.squash = 20; S.kills++; S.addScore(50, e.x + 7, e.y - 6); J.audio.sfx('stomp'); burst(e.x + 7, e.y + 6, 6, ['#fff', '#ffe14d']); sh.dead = true; break;
+        }
+        const B = S.boss;
+        if (!sh.dead && B && B.state !== 'dying' && overlap(box, { x: B.x, y: B.y, w: B.w, h: B.h })) {
+          sh.dead = true;
+          if (!S.bossHit(sh.x, sh.y)) { J.audio.sfx('clank'); S.parts.push({ x: sh.x, y: sh.y, vx: -sh.vx * 0.3, vy: -1, life: 12, c: '#fff' }); }
+        }
+      }
+      S.shots = S.shots.filter(sh => !sh.dead);
       // perigos (projéteis e ondas do chefão)
       for (const h of S.haz) {
         h.x += h.vx; h.y += h.vy;
@@ -344,10 +388,30 @@
       if (L && !R) { P.vx -= P.on ? 0.22 : 0.2; P.face = -1; }
       else if (R && !L) { P.vx += P.on ? 0.22 : 0.2; P.face = 1; }
       else { P.vx *= P.on ? 0.72 : 0.94; if (Math.abs(P.vx) < 0.05) P.vx = 0; }
-      P.vx = J.clamp(P.vx, -1.7, 1.7);
+      // agachar (S / seta para baixo / botão ▼)
+      const wantDown = J.isDown('down') && P.on;
+      if (wantDown && !P.crouch) { P.crouch = true; P.y += 8; P.h = 14; }
+      else if (!wantDown && P.crouch) {
+        const headFree = !solid(P.x + 1, P.y - 8) && !solid(P.x + P.w - 1, P.y - 8);
+        if (headFree) { P.crouch = false; P.y -= 8; P.h = 22; }
+      }
+      P.vx = J.clamp(P.vx, P.crouch ? -0.6 : -1.7, P.crouch ? 0.6 : 1.7);
       if (J.pressed.jump) P.buf = 8; else if (P.buf > 0) P.buf--;
       if (P.on) P.coy = 6; else if (P.coy > 0) P.coy--;
-      if (P.buf > 0 && P.coy > 0) { P.vy = -4.7; P.coy = 0; P.buf = 0; P.on = false; P.ride = null; J.audio.sfx('jump'); }
+      if (P.on) P.air2 = true;
+      if (P.crouch && P.buf > 0 && !solid(P.x + 1, P.y - 8) && !solid(P.x + P.w - 1, P.y - 8)) { P.crouch = false; P.y -= 8; P.h = 22; }
+      if (P.buf > 0 && P.coy > 0 && !P.crouch) { P.vy = -4.7; P.coy = 0; P.buf = 0; P.on = false; P.ride = null; J.audio.sfx('jump'); }
+      else if (J.pressed.jump && !P.on && P.coy <= 0 && S.powers.dbl && P.air2) {
+        P.vy = -4.3; P.air2 = false; P.buf = 0; J.audio.sfx('jump');
+        for (let i = 0; i < 8; i++) S.parts.push({ x: P.x + 5, y: P.y + P.h, vx: J.rnd(-1.5, 1.5), vy: J.rnd(0, 1), life: 16, c: i % 2 ? '#fff' : '#7af0ff' });
+      }
+      if (S.powers.ray && J.pressed.action && !(P.rayCd > 0)) {
+        P.rayCd = 20; J.audio.sfx('shoot');
+        const sx = P.x + (P.face > 0 ? 10 : -6), sy = P.y + P.h - 13;
+        for (const vy of (S.cape ? [-1.1, 0, 1.1] : [0])) S.shots.push({ x: sx, y: sy, vx: P.face * 3.4, vy, life: 70 });
+      }
+      if (P.rayCd > 0) P.rayCd--;
+      if (S.powers.shield && !S.shieldOn && --S.shieldT <= 0) { S.shieldOn = true; S.popup('ESCUDO PRONTO', P.x + 5, P.y - 8, '#7af0ff'); }
       if (!J.isDown('jump') && P.vy < -1.8) P.vy = -1.8;
       P.vy = Math.min(5, P.vy + 0.25);
       if (P.ride) { P.x += P.ride.dx; P.y += P.ride.dy; }
@@ -368,15 +432,30 @@
       else if (P.y > S.ph + 8) S.hurt('fall');
     }
 
+    const POWER_INFO = {
+      dbl: ['PULO DUPLO!', 'PULE DE NOVO NO AR'],
+      shield: ['ESCUDO DA JUSTICE!', 'AGUENTA 1 GOLPE (RECARREGA)'],
+      ray: ['RAIO DA JUSTICE!', J.isTouch ? 'TOQUE EM PODER PARA ATIRAR' : 'APERTE J OU ENTER PARA ATIRAR']
+    };
     function collect(e) {
       const P = S.p;
       switch (e.t) {
+        case 'orb':
+          e.dead = true; S.powers[e.power] = true; if (e.power === 'shield') S.shieldOn = true;
+          S.addScore(300, e.x + 7, e.y); J.audio.sfx('key'); J.audio.sfx('item');
+          burst(e.x + 7, e.y + 7, 30, ['#ffe14d', '#fff', '#7af0ff', '#e8243c']);
+          S.banner = { text: 'NOVO PODER: ' + POWER_INFO[e.power][0], sub: POWER_INFO[e.power][1], t: 200 };
+          break;
         case 'coin': e.dead = true; S.coins++; S.score += 10; J.audio.sfx('coin'); S.parts.push({ x: e.x + 6, y: e.y, vx: 0, vy: -1, life: 12, c: '#ffe14d' }); break;
         case 'heart': e.dead = true; if (S.lives < 3) { S.lives++; S.popup('+1 VIDA', e.x + 6, e.y, '#ff6a7a'); } else S.addScore(100, e.x + 6, e.y); J.audio.sfx('item'); break;
         case 'star': e.dead = true; P.star = 300; S.popup('INVENCÍVEL!', e.x + 6, e.y, '#ffe14d'); J.audio.sfx('item'); break;
         case 'key': e.dead = true; S.hasKey = true; S.popup('CHAVE!', e.x + 6, e.y, '#ffe14d'); J.audio.sfx('key'); S.banner = { text: 'VOCÊ PEGOU A CHAVE!', sub: 'AGORA ABRA A GAIOLA DO JUSTINO', t: 140 }; break;
         case 'flag': if (!e.on) { e.on = true; S.check = { x: e.x + 3, y: e.y + 32 - 22 }; J.audio.sfx('flag'); S.popup('CHECKPOINT', e.x + 8, e.y - 4, '#7af0a0'); } break;
-        case 'goal': S.state = 'clear'; S.t = 0; S.addScore(500, e.x + 16, e.y); J.audio.sfx('item'); J.audio.music('win'); S.banner = { text: 'FASE CONCLUÍDA!', sub: '+500 PONTOS', t: 150 }; break;
+        case 'goal': {
+          S.state = 'clear'; S.t = 0; S.cleared++; S.addScore(500, e.x + 16, e.y); J.audio.sfx('item'); J.audio.music('win');
+          const gift = S.cleared === 1 ? 'BRINDE DESBLOQUEADO: TATUAGEM!' : S.cleared === 2 ? 'BRINDE DESBLOQUEADO: CHAVEIRO!' : '+500 PONTOS';
+          S.banner = { text: 'FASE CONCLUÍDA!', sub: gift, t: 150 }; break;
+        }
         case 'cage':
           if (S.hasKey) { e.open = true; S.state = 'rescue'; S.t = 0; S.cageEnt = e; J.audio.sfx('key'); J.audio.music('win'); S.addScore(500, e.x + 16, e.y); }
           else if (!S.needKeyT || S.t - S.needKeyT > 120) { S.needKeyT = S.t; J.audio.sfx('error'); S.banner = { text: 'A GAIOLA ESTÁ TRANCADA!', sub: 'PROCURE A CHAVE NOS BECOS', t: 120 }; }
@@ -386,7 +465,7 @@
     function updateRescue() {
       const P = S.p, cg = S.cageEnt;
       P.vx = 0; P.vy = Math.min(5, P.vy + 0.25); moveBody(P);
-      if (S.t === 1) { S.justino = { x: cg.x + 8, y: cg.y + 16 }; S.banner = { text: 'VOCÊ SALVOU O JUSTINO!', sub: '', t: 220 }; P.x = Math.min(P.x, cg.x - 24); P.face = 1; }
+      if (S.t === 1) { S.justino = { x: cg.x + 8, y: cg.y + 16 }; S.banner = { text: 'VOCÊ SALVOU O JUSTINO!', sub: 'BRINDE DESBLOQUEADO: PIN DA JUSTICE!', t: 230 }; P.x = Math.min(P.x, cg.x - 24); P.face = 1; }
       if (S.t < 40) S.justino.x += 0.35;
       if (S.t % 8 === 0) burst(cg.x + J.rnd(-60, 40), cg.y - 30, 3, ['#ffe14d', '#e8243c', '#fff', '#3a7bd5', '#3fb57a']);
       if (S.t === 230) { J.data.unlockJustino(); S.finish(true); }
@@ -415,7 +494,11 @@
       if (S.justino) ART.drawChar(c, 'justino', S.justino.x - cx, S.justino.y - cy, { frame: S.t > 40 ? 5 + ((S.t >> 3) & 1) : 1 + ((S.t >> 3) & 1), facing: 1 });
       S.bossDraw(c);
       for (const h of S.haz) ART.drawSpr(c, h.kind, S.t >> 2, h.x - cx, h.y - cy, h.vx < 0);
+      for (const sh of S.shots) { const x = Math.round(sh.x - cx), y = Math.round(sh.y - cy); c.fillStyle = 'rgba(255,225,77,0.45)'; c.fillRect(x - Math.sign(sh.vx) * 6, y + 1, 6, 4); J.text('★', x - 1, y, { color: J.frame % 4 < 2 ? '#fff' : '#ffe14d' }); }
+      const PP = S.p;
+      if (S.powered && S.state === 'play') { c.globalAlpha = 0.25 + Math.sin(J.frame * 0.2) * 0.1; c.fillStyle = '#ffe14d'; c.fillRect(Math.round(PP.x - 3 - cx), Math.round(PP.y - 3 - cy), 16, 28); c.globalAlpha = 1; }
       drawPlayer(c, cx, cy);
+      if (S.shieldOn && S.state === 'play') { c.strokeStyle = J.frame % 20 < 10 ? 'rgba(122,240,255,0.9)' : 'rgba(255,255,255,0.7)'; c.lineWidth = 1; c.beginPath(); c.arc(Math.round(PP.x + 5 - cx), Math.round(PP.y + 11 - cy), 15, 0, 7); c.stroke(); }
       for (const p of S.parts) { c.fillStyle = p.c; c.fillRect(Math.round(p.x - cx), Math.round(p.y - cy), 2, 2); }
       for (const p of S.popups) J.text(p.text, p.x - cx, p.y - cy, { align: 'center', color: p.color, shadow: true });
       c.restore();
@@ -490,6 +573,15 @@
         case 'key': ART.drawSpr(c, 'key', f, x, y + Math.sin(J.frame * 0.1) * 2); break;
         case 'flag': ART.drawSpr(c, 'flag', e.on ? 1 : 0, x, y); break;
         case 'goal': ART.drawSpr(c, 'goal', 0, x, y); J.text('FIM', x + 16, y - 8, { align: 'center', color: J.blink(30) ? '#ffe14d' : '#fff', shadow: true }); break;
+        case 'orb': {
+          const yy = y + Math.sin(J.frame * 0.1) * 2, col = { dbl: '#7af0a0', shield: '#7af0ff', ray: '#ffe14d' }[e.power];
+          c.globalAlpha = 0.35 + Math.sin(J.frame * 0.15) * 0.15; c.fillStyle = col; c.beginPath(); c.arc(x + 7, yy + 7, 11, 0, 7); c.fill(); c.globalAlpha = 1;
+          c.fillStyle = '#fff'; c.beginPath(); c.arc(x + 7, yy + 7, 6, 0, 7); c.fill();
+          c.fillStyle = col; c.beginPath(); c.arc(x + 7, yy + 7, 5, 0, 7); c.fill();
+          J.text({ dbl: '2', shield: 'O', ray: '★' }[e.power], x + 5, yy + 4, { color: '#14183a' });
+          if (J.blink(50)) J.text('PODER', x + 7, yy - 10, { align: 'center', color: col, shadow: true });
+          break;
+        }
         case 'cage':
           ART.drawSpr(c, 'cage', e.open ? 1 : 0, x, y);
           if (!e.open) { ART.drawChar(c, 'justino', x + 8, y + 12, { frame: (J.frame >> 4) % 2 ? 4 : 0 }); for (let k = 2; k < 31; k += 4) { c.fillStyle = '#8a8a98'; c.fillRect(Math.round(x + k), Math.round(y + 4), 2, 32); } c.fillStyle = '#e0b020'; c.fillRect(Math.round(x + 12), Math.round(y + 18), 8, 8); c.fillStyle = '#000'; c.fillRect(Math.round(x + 15), Math.round(y + 21), 2, 3); if (J.blink(40)) J.text('SOCORRO!', x + 16, y - 10, { align: 'center', color: '#fff', shadow: true }); }
@@ -518,11 +610,12 @@
       let f = 0;
       if (S.state === 'dead') f = 4;
       else if (S.state === 'clear' || S.state === 'rescue' || (S.state === 'reward' && S.t > 40)) f = 5 + ((S.t >> 3) & 1);
+      else if (P.crouch) f = 7;
       else if (!P.on) f = 3;
       else if (Math.abs(P.vx) > 0.2) f = 1 + (Math.floor(P.walk) % 2);
       const o = { frame: f, facing: P.face, cape: S.cape && S.state !== 'dead', speed: P.vx, air: !P.on };
       if (P.star > 0 && (J.frame >> 2) % 2) o.alpha = 0.6;
-      ART.drawChar(c, id, P.x - 3 - cx, P.y - 2 - cy, o);
+      ART.drawChar(c, id, P.x - 3 - cx, P.y + P.h - 24 - cy, o);
       if (S.state === 'reward' && S.t > 50) {
         J.text('VOCÊ CONQUISTOU', 160, 40, { align: 'center', color: '#ffe14d', shadow: '#b0182c', scale: 1 });
         J.text('A CAPA DA JUSTICE!', 160, 52, { align: 'center', color: '#fff', shadow: '#1b2f7a', scale: 2 });
@@ -533,6 +626,12 @@
       // vidas
       for (let i = 0; i < 3; i++) ART.drawSpr(c, 'heart', 0, 4 + i * 13, 3 - 1 + (i < S.lives ? 0 : 0), false), i >= S.lives && (c.fillStyle = 'rgba(10,10,30,0.7)', c.fillRect(4 + i * 13, 3, 12, 11));
       if (S.hasKey) ART.drawSpr(c, 'key', 1, 44, 3);
+      let hx = S.hasKey ? 60 : 46;
+      for (const [k, lab, col] of [['dbl', '2x', '#7af0a0'], ['shield', 'O', '#7af0ff'], ['ray', S.cape ? '3★' : '★', '#ffe14d']]) {
+        if (!S.powers[k]) continue;
+        const dim = k === 'shield' && !S.shieldOn;
+        const bw = lab.length > 1 ? 16 : 14; J.rect(hx, 3, bw, 10, dim ? '#2a2e48' : col); J.text(lab, hx + bw / 2, 5, { align: 'center', color: dim ? '#6a7090' : '#14183a' }); hx += bw + 2;
+      }
       // tempo
       J.text(J.fmtTime(S.frames / 60), 160, 5, { align: 'center', color: '#fff', shadow: true });
       // moedas e pontos
@@ -546,6 +645,12 @@
         J.rect(111, 26, 98 * S.boss.hp / 5, 4, S.boss.hp <= 2 ? '#ff3030' : '#e8243c');
       }
       // faixa de título
+      // pin da Justice aparecendo no resgate do Justino
+      if (S.state === 'rescue' && S.t > 10) {
+        const k = Math.min(1, (S.t - 10) / 20), py = 22 + Math.sin(J.frame * 0.12) * 2;
+        c.globalAlpha = 0.3; c.fillStyle = '#ffe14d'; c.beginPath(); c.arc(160, py + 20, 22 * k, 0, 7); c.fill(); c.globalAlpha = 1;
+        c.save(); c.translate(160, py + 20); c.scale(2 * k, 2 * k); ART.drawGift(c, 'pin', -10, -10, true); c.restore();
+      }
       const b = S.banner;
       if (b && b.t > 0) {
         const a = Math.min(1, b.t / 20);

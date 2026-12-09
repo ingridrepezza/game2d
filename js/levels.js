@@ -6,6 +6,7 @@
 //          G placa de saída  J gaiola  p pombo  c gato  r caranguejo
 //          s siri  g gaivota  m mini-robô  H plataforma móvel horizontal
 //          V plataforma móvel vertical  b barquinho
+//          U orbe PULO DUPLO  Q orbe ESCUDO  Z orbe RAIO (fim dos parkours)
 // =============================================================
 (function () {
   class LB {
@@ -26,6 +27,8 @@
   L1.m1p1 = () => {
     const L = new LB(12); let a;
     a = L.flat(16); L.set(a + 2, 9, 'P'); L.str(a + 7, 7, 'o o o');
+    // parkour: PULO DUPLO
+    L.set(a + 4, 8, '-'); L.set(a + 6, 6, '-'); L.set(a + 9, 5, '-'); L.set(a + 11, 3, '-'); L.set(a + 11, 2, 'U');
     a = L.flat(8, 3); L.str(a + 2, 6, 'ooo');
     a = L.flat(10); L.set(a + 6, 9, 'r'); L.str(a + 1, 7, 'oo');
     a = L.gap(2);
@@ -52,6 +55,8 @@
     a = L.flat(5, 6, 'T'); L.str(a + 1, 4, 'ooo');
     a = L.gap(6); L.set(a + 1, 6, 'H');
     a = L.flat(8, 5, 'T'); L.set(a + 2, 6, 'F'); L.set(a + 6, 3, 'p');
+    // parkour: ESCUDO
+    L.set(a + 4, 5, '-'); L.set(a + 2, 3, '-'); L.set(a + 5, 2, '-'); L.set(a + 5, 1, 'Q');
     a = L.flat(4, 2);
     a = L.gap(5); L.str(a, 8, '--'); L.str(a + 3, 7, '--'); L.str(a + 3, 5, 'oo');
     a = L.flat(6, 2); L.set(a + 3, 9, 'c');
@@ -80,7 +85,7 @@
     L.str(41, 12, '---'); L.str(40, 10, '---');
     L.set(34, 13, 'F'); L.set(53, 13, 'k'); L.set(47, 13, 'c'); L.str(47, 11, 'ooo');
     // galho de cima com prêmios
-    L.str(60, 6, '---'); L.str(64, 4, '---'); L.set(65, 3, 'h'); L.str(60, 5, 'ooo'); L.str(68, 2, 'oo');
+    L.str(60, 6, '---'); L.str(64, 4, '---'); L.set(65, 3, 'h'); L.str(60, 5, 'ooo'); L.set(68, 2, '-'); L.set(71, 2, '-'); L.set(71, 1, 'Z'); L.str(69, 0, 'oo');
     // volta do lado direito
     L.str(89, 12, '---'); L.str(86, 10, '---');
     L.set(95, 13, 'J');
@@ -95,6 +100,8 @@
   L1.m2p1 = () => {
     const L = new LB(12); let a;
     a = L.flat(14); L.set(a + 2, 9, 'P'); L.str(a + 6, 7, 'ooo');
+    // parkour: PULO DUPLO
+    L.set(a + 4, 8, '-'); L.set(a + 6, 6, '-'); L.set(a + 9, 5, '-'); L.set(a + 11, 3, '-'); L.set(a + 11, 2, 'U');
     a = L.flat(8); L.set(a + 5, 9, 's');
     a = L.water(3);
     a = L.flat(4, 3, 'R'); L.str(a + 1, 7, 'oo');
@@ -114,6 +121,8 @@
   L1.m2p2 = () => {
     const L = new LB(24); let a;
     a = L.flat(10, 2, '#'); L.set(a + 2, 21, 'P'); L.str(a + 5, 19, 'ooo');
+    // parkour: torre em zigue-zague até o ESCUDO
+    L.set(a + 5, 20, '-'); L.set(a + 7, 18, '-'); L.set(a + 5, 16, '-'); L.set(a + 7, 14, '-'); L.set(a + 5, 12, '-'); L.set(a + 5, 11, 'Q');
     a = L.flat(6, 4, 'B'); L.str(a + 1, 18, 'oooo');
     a = L.flat(8, 6, 'B'); L.set(a + 5, 17, 'm');
     a = L.gap(4); L.str(a, 16, '----'); L.str(a, 14, 'oooo');
@@ -145,6 +154,8 @@
     a = L.flat(3, 4, 'R'); L.str(a, 6, 'ooo');
     a = L.water(5); L.set(a + 1, 8, 'V');
     a = L.flat(4, 6, 'R'); L.set(a + 2, 2, 'g'); L.set(a + 1, 5, 'h');
+    // parkour sobre o mar: RAIO
+    L.set(a + 2, 4, '-'); L.set(a + 5, 3, '-'); L.set(a + 8, 2, '-'); L.set(a + 8, 1, 'Z');
     a = L.water(6); L.set(a + 1, 6, 'H');
     a = L.flat(3, 4, 'R');
     a = L.water(3);

@@ -6,7 +6,7 @@
   D.MISSIONS = [
     { n: 1, name: 'SALVE O JUSTINO', scene: 'missao1', phrase: 'RESGATE O JUSTINO NOS BECOS DO PELOURINHO!', maxScore: 40000 },
     { n: 2, name: 'ENCONTRE A ILHA DA JUSTICE', scene: 'missao2', phrase: 'VENÇA O ROBÔ MALVADO E GANHE A CAPA!', maxScore: 45000 },
-    { n: 3, name: 'TREINO NA ARENA BIOBUZZ', scene: 'arena', phrase: 'FAÇA O MÁXIMO DE TIPS EM 2:30!', maxScore: 1500 }
+    { n: 3, name: 'TREINO NA ARENA BIOBUZZ', scene: 'arena', phrase: 'TIP = 20 PONTOS. NO FIM, ESTACIONE NA ÁREA VERMELHA: +5!', maxScore: 30000 }
   ];
   D.profile = Object.assign({ name: '', team: '', char: 'sofia' }, J.store.get('profile', {}));
   D.saveProfile = () => J.store.set('profile', D.profile);
@@ -86,7 +86,7 @@
     if (typeof v.score !== 'number' || v.score < 0 || v.score > m.maxScore || !isFinite(v.score)) return false;
     if (typeof v.name !== 'string' || !v.name || v.name.length > 12) return false;
     if (typeof v.team !== 'string' || !v.team || v.team.length > 15) return false;
-    if (v.mission === 3 && ((v.tips | 0) > 700 || v.score > (v.tips | 0) * 2)) return false;
+    if (v.mission === 3 && ((v.tips | 0) > 700 || v.score > (v.tips | 0) * 40 + 5)) return false;
     return true;
   };
 
