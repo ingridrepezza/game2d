@@ -29,9 +29,8 @@ J.scenes.resultado = {
     const m = J.data.MISSIONS[this.p.mission - 1];
     if (J.hit(this.again)) { J.audio.sfx('confirm'); J.go(m.scene, { skipIntro: true }); return; }
     if (J.hit(this.out) || J.pressed.back) { J.audio.sfx('cursor'); J.go('missao'); return; }
-    // vai sozinho para o ranking depois de mostrar o resumo
-    const auto = this.sent && this.t - this.sentAt > 300;
-    if (J.hit(this.rk) || (J.pressed.confirm && this.t > 40) || auto) { J.audio.sfx('confirm'); J.go('ranking', { mission: this.p.mission, fromResult: true }); }
+    // Permanece nesta tela até o jogador escolher uma ação.
+    if (J.hit(this.rk) || (J.pressed.confirm && this.t > 40)) { J.audio.sfx('confirm'); J.go('ranking', { mission: this.p.mission, fromResult: true }); }
   },
   draw(c) {
     const p = this.p, ART = J.art, D = J.data;
