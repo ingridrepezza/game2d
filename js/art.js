@@ -211,23 +211,26 @@
   };
   ART.buildSprites = function () {
     const P = (g, o, X, Y, w, h, c) => { g.fillStyle = c; g.fillRect(o + X, Y, w, h); };
-    // pombo (olha para a esquerda)
-    sheet('pigeon', 16, 16, 2, (g, f, o) => {
-      P(g, o, 4, 7, 9, 5, '#8a8fa0'); P(g, o, 3, 4, 4, 4, '#8a8fa0'); P(g, o, 3, 7, 3, 2, '#5aa06a'); P(g, o, 5, 7, 2, 2, '#8a5aa8');
-      P(g, o, 1, 6, 2, 1, '#e8a030'); P(g, o, 4, 5, 1, 1, '#e83020'); P(g, o, 12, 8, 3, 2, '#5a5e70');
-      if (f === 0) { P(g, o, 6, 3, 6, 4, '#b4b8c8'); P(g, o, 7, 2, 4, 1, '#d0d4e0'); } else { P(g, o, 6, 10, 6, 4, '#b4b8c8'); P(g, o, 7, 13, 4, 1, '#70748a'); }
-      P(g, o, 6, 12, 1, 2, '#e8a030'); P(g, o, 9, 12, 1, 2, '#e8a030');
-    });
-    // gato de rua (laranja listrado)
-    sheet('cat', 16, 16, 2, (g, f, o) => {
-      const C = '#f0902c', D = '#c0601a';
-      P(g, o, 4, 7, 10, 5, C); P(g, o, 1, 4, 5, 5, C); P(g, o, 1, 3, 1, 2, C); P(g, o, 5, 3, 1, 2, C);
-      P(g, o, 2, 5, 1, 1, '#1a1a1a'); P(g, o, 4, 5, 1, 1, '#1a1a1a'); P(g, o, 3, 7, 1, 1, '#f080a0');
-      for (const sx of [7, 10]) P(g, o, sx, 7, 1, 4, D);
-      P(g, o, 13, 4 + f, 2, 4, C); P(g, o, 14, 3 + f, 1, 1, D);
-      if (f === 0) { P(g, o, 4, 12, 2, 3, C); P(g, o, 11, 12, 2, 3, C); } else { P(g, o, 6, 12, 2, 3, C); P(g, o, 9, 12, 2, 3, C); }
-      P(g, o, 1, 8, 3, 1, '#fff');
-    });
+    // bolinha furada da Biobuzz (pólen amarelo / néctar vermelho ou azul)
+    const ball = (main, dark, light, hole) => (g, f, o) => {
+      const cx = 8, cy = 8, r = 6.5;
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+        const dx = x + 0.5 - cx, dy = y + 0.5 - cy, d = Math.hypot(dx, dy);
+        if (d > r) continue;
+        let col = main;
+        if (dx + dy > 4.5) col = dark;          // sombra embaixo/direita
+        else if (dx + dy < -6 && d > 2) col = light; // brilho em cima/esquerda
+        if (d > r - 0.9) col = dark;            // contorno
+        P(g, o, x, y, 1, 1, col);
+      }
+      // furos (mudam de lugar para parecer que a bolinha gira)
+      const holes = f ? [[5, 4], [10, 6], [6, 10], [10, 11], [3, 8]] : [[7, 3], [3, 6], [11, 8], [7, 9], [9, 12]];
+      for (const [hx, hy] of holes) { P(g, o, hx, hy, 2, 2, hole); P(g, o, hx, hy, 1, 1, dark); }
+      P(g, o, 5, 4, 1, 1, '#fff');
+    };
+    sheet('pigeon', 16, 16, 2, ball('#ffcc22', '#c8900c', '#fff2a0', '#7a4a06'));  // pólen (missão 1)
+    sheet('gull', 16, 16, 2, ball('#e8243c', '#a8141f', '#ff8a95', '#4a0610'));    // néctar vermelho (missão 2)
+    sheet('gull2', 16, 16, 2, ball('#2a5ae0', '#1a3aa8', '#8ab0ff', '#08184a'));   // néctar azul (missão 2)
     // caranguejo (vermelho) e siri (azul)
     const crab = (body, dark) => (g, f, o) => {
       P(g, o, 3, 8, 10, 5, body); P(g, o, 4, 7, 8, 1, body); P(g, o, 4, 12, 8, 1, dark);
@@ -238,19 +241,17 @@
     };
     sheet('crab', 16, 16, 2, crab('#e8442c', '#a82418'));
     sheet('siri', 16, 16, 2, crab('#3a7ad8', '#1e4a98'));
-    // gaivota
-    sheet('gull', 16, 16, 2, (g, f, o) => {
-      P(g, o, 4, 7, 9, 4, '#fff'); P(g, o, 2, 6, 4, 3, '#fff'); P(g, o, 0, 7, 2, 1, '#f0c020'); P(g, o, 3, 7, 1, 1, '#000'); P(g, o, 12, 8, 3, 2, '#c8ccd8');
-      if (f === 0) { P(g, o, 5, 2, 7, 5, '#a8b0c4'); P(g, o, 5, 2, 2, 1, '#303040'); } else { P(g, o, 5, 10, 7, 4, '#a8b0c4'); P(g, o, 5, 13, 2, 1, '#303040'); }
-    });
-    // mini-robô vermelho
-    sheet('bot', 16, 16, 2, (g, f, o) => {
-      P(g, o, 7, 0, 2, 2, '#e8243c'); P(g, o, 7.5, 2, 1, 1, '#888');
-      P(g, o, 3, 3, 10, 6, '#e02a2a'); P(g, o, 4, 4, 8, 4, '#1a1418'); P(g, o, 5, 5, 2, 1, '#ff3030'); P(g, o, 9, 5, 2, 1, '#ff3030'); P(g, o, 5, 4, 2, 1, '#1a1418');
-      P(g, o, 4, 9, 8, 4, '#c81e22'); P(g, o, 7, 10, 2, 2, '#ffd040'); P(g, o, 3, 9, 10, 1, '#ff5050');
-      P(g, o, 2, 9, 2, 3, '#a0a4b0'); P(g, o, 12, 9, 2, 3, '#a0a4b0');
-      if (f === 0) { P(g, o, 4, 13, 3, 3, '#80848e'); P(g, o, 9, 13, 3, 3, '#80848e'); } else { P(g, o, 5, 13, 3, 3, '#80848e'); P(g, o, 8, 13, 3, 3, '#80848e'); }
-    });
+    // robô de competição visto de lado (frente para a esquerda)
+    const ftc = (bump, bumpDark) => (g, f, o) => {
+      P(g, o, 3, 4, 10, 6, '#3a3e4a'); P(g, o, 3, 4, 10, 1, '#6a7286');      // chassi
+      P(g, o, 9, 1, 2, 4, '#8a92a4'); P(g, o, 8, 0, 4, 2, '#ffd23c');          // braço/lançador
+      P(g, o, 0, 6, 4, 2, '#ffd23c'); P(g, o, 0, 8, 2, 1, '#c8a020');          // coletor na frente
+      P(g, o, 5, 5, 2, 2, f ? '#7af0a0' : '#2a8a4a');                          // luz de status
+      P(g, o, 2, 10, 12, 3, bump); P(g, o, 2, 10, 12, 1, '#fff'); P(g, o, 2, 12, 12, 1, bumpDark); // para-choque
+      for (const wx of [3, 10]) { P(g, o, wx, 12, 4, 4, '#101014'); P(g, o, wx + 1, 13, 2, 2, '#8a92a4'); P(g, o, wx + (f ? 1 : 2), 12, 1, 1, '#5a5e6a'); }
+    };
+    sheet('cat', 16, 16, 2, ftc('#3a5ae0', '#1a3aa8'));  // robô azul (rápido)
+    sheet('bot', 16, 16, 2, ftc('#e8243c', '#a8141f'));  // robô vermelho
     // moeda (4 quadros girando)
     sheet('coin', 12, 12, 4, (g, f, o) => {
       const w = [8, 6, 2, 6][f], x = 6 - w / 2;

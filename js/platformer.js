@@ -587,7 +587,7 @@
           if (!e.open) { ART.drawChar(c, 'justino', x + 8, y + 12, { frame: (J.frame >> 4) % 2 ? 4 : 0 }); for (let k = 2; k < 31; k += 4) { c.fillStyle = '#8a8a98'; c.fillRect(Math.round(x + k), Math.round(y + 4), 2, 32); } c.fillStyle = '#e0b020'; c.fillRect(Math.round(x + 12), Math.round(y + 18), 8, 8); c.fillStyle = '#000'; c.fillRect(Math.round(x + 15), Math.round(y + 21), 2, 3); if (J.blink(40)) J.text('SOCORRO!', x + 16, y - 10, { align: 'center', color: '#fff', shadow: true }); }
           break;
         case 'enemy': {
-          const name = e.kind;
+          const name = e.kind === 'gull' && Math.floor(e.x0 / 16) % 2 ? 'gull2' : e.kind; // néctar vermelho ou azul
           if (e.squash) { c.save(); c.translate(Math.round(x), Math.round(y + 8)); c.scale(1, 0.5); ART.drawSpr(c, name, 0, -1, -4, e.face > 0); c.restore(); }
           else ART.drawSpr(c, name, e.fly ? (J.frame >> 3) : (Math.floor(e.tt / 8)), x - 1, y - 4, e.face > 0);
           break;
