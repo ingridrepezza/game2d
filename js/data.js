@@ -123,7 +123,7 @@
     const m = D.MISSIONS[(v.mission | 0) - 1]; if (!m) return false;
     if (typeof v.score !== 'number' || v.score < 0 || v.score > m.maxScore || !isFinite(v.score)) return false;
     if (typeof v.name !== 'string' || !v.name || v.name.length > 12) return false;
-    if (typeof v.team !== 'string' || !v.team || v.team.length > 15) return false;
+    if (typeof v.team !== 'string' || !v.team || v.team.length > 30) return false;
     if (v.mission === 3 && ((v.tips | 0) > 700 || v.score > (v.tips | 0) * 40 + 5)) return false;
     return true;
   };
@@ -183,6 +183,7 @@
     const t = {};
     for (const r of D.rankList(m)) {
       const k = D.norm(r.team);
+      if (k === 'visitante') continue; // visitantes não entram no ranking por equipe
       if (!t[k]) t[k] = { team: r.team, score: 0, players: 0 };
       t[k].score += r.score; t[k].players++;
     }

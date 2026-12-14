@@ -90,7 +90,7 @@ J.scenes.resultado = {
     J.text('GAME OVER', X + W / 2, Y + 102, { align: 'center', scale: 2, color: '#fff', outline: '#14183a' });
     J.rect(X + 6, Y + 120, W - 12, 21, '#fff'); J.rect(X + 7, Y + 121, W - 14, 19, '#14286a');
     J.text(D.profile.name, X + W / 2, Y + 124, { align: 'center', color: '#fff' });
-    J.text(D.profile.team, X + W / 2, Y + 133, { align: 'center', color: '#ffe14d' });
+    J.text(D.profile.team.slice(0, 18), X + W / 2, Y + 133, { align: 'center', color: '#ffe14d' });
 
     // ---- painel do relatório ----
     const PX = 132, PW = 182;

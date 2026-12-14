@@ -16,6 +16,16 @@ body { display: flex; align-items: center; justify-content: center; }
   font-family: "Courier New", ui-monospace, monospace; font-size: max(16px, calc(var(--px) * 9)); font-weight: 700; line-height: 1; border-radius: 0; -webkit-appearance: none; }
 #form input:focus { background: rgba(255,225,77,0.12); }
 #fName { top: calc(var(--px) * 52); } #fTeam { top: calc(var(--px) * 90); }
+#form input::placeholder { color: #6a7090; }
+/* lista de equipes com busca */
+#teamList { display: none; position: absolute; left: calc(var(--px) * 99); top: calc(var(--px) * 108); width: calc(var(--px) * 162);
+  max-height: calc(var(--px) * 68); overflow-y: auto; background: #0a0c20; border: 2px solid #fff; box-sizing: border-box; pointer-events: auto;
+  font-family: "Courier New", ui-monospace, monospace; font-weight: 700; font-size: max(14px, calc(var(--px) * 8)); color: #fff; z-index: 4; -webkit-overflow-scrolling: touch; }
+#teamList.open { display: block; }
+#teamList div { padding: calc(var(--px) * 3) calc(var(--px) * 5); min-height: 32px; display: flex; align-items: center; border-bottom: 1px solid #1b2350; cursor: pointer; text-transform: uppercase; }
+#teamList div.on, #teamList div:hover { background: #e8243c; }
+#teamList div.vis { color: #ffe14d; }
+#teamList div.none { color: #8a94c8; cursor: default; background: none; }
 /* aviso de girar o celular */
 #rotate { display: none; position: fixed; inset: 0; z-index: 10; background: #0c1240; color: #fff; flex-direction: column; align-items: center; justify-content: center;
   font: 700 18px/1.4 "Courier New", monospace; letter-spacing: 2px; text-align: center; }

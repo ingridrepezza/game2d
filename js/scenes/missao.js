@@ -55,7 +55,7 @@ J.scenes.missao = {
     // jogador atual
     ART.drawChar(c, D.profile.char, 6, 4, { frame: 0, cape: D.hasCape() && D.profile.char !== 'justino' });
     J.text(D.profile.name, 26, 8, { color: '#fff', shadow: true });
-    J.text(D.profile.team, 26, 18, { color: '#ffe14d', shadow: true });
+    J.text(D.profile.team.slice(0, 18), 26, 18, { color: '#ffe14d', shadow: true });
     // lista
     D.MISSIONS.forEach((m, i) => {
       const r = this.item(i), on = i === this.sel;

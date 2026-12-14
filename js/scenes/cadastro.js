@@ -1,43 +1,109 @@
 // =============================================================
-// TELA: CADASTRO — nome e equipe
+// TELA: CADASTRO — nome e equipe (equipe escolhida numa lista com busca)
+// A lista de equipes fica em js/equipes.js
 // =============================================================
+J.VISITANTE = 'VISITANTE';
 J.scenes.cadastro = {
   enter() {
     const D = J.data;
     this.form = document.getElementById('form');
     this.nm = document.getElementById('fName'); this.tm = document.getElementById('fTeam');
-    this.nm.value = D.profile.name || ''; this.tm.value = D.profile.team || '';
+    this.list = document.getElementById('teamList');
+    this.teams = Array.from(new Set((J.EQUIPES || []).map(t => D.clean(t, 30)).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    this.nm.value = D.profile.name || '';
+    // equipe salva só vale se ainda estiver na lista (ou for visitante)
+    this.selected = this.findTeam(D.profile.team) || null;
+    this.tm.value = this.selected || '';
     this.form.style.display = 'block';
-    this.err = ''; this.errT = 0;
+    this.err = ''; this.errT = 0; this.hi = 0; this.shown = [];
     this.btn = { x: 110, y: 138, w: 100, h: 20, label: 'CONFIRMAR' };
     this.back = { x: 8, y: 158, w: 56, h: 16, label: 'VOLTAR' };
-    this.focus = () => { J.typing = true; };
-    this.blur = () => { J.typing = false; };
-    for (const el of [this.nm, this.tm]) { el.addEventListener('focus', this.focus); el.addEventListener('blur', this.blur); }
+    // eventos
+    this.onFocus = () => { J.typing = true; };
+    this.onBlur = () => { J.typing = false; };
+    this.onTeamFocus = () => { J.typing = true; this.tm.select && this.tm.select(); this.render(this.selected ? '' : this.tm.value); };
+    this.onTeamBlur = () => { J.typing = false; setTimeout(() => this.close(), 180); };
+    this.onTeamInput = () => { this.selected = null; this.hi = 0; this.render(this.tm.value); };
+    this.onTeamKey = e => {
+      if (!this.list.classList.contains('open')) return;
+      if (e.key === 'ArrowDown') { this.hi = Math.min(this.shown.length - 1, this.hi + 1); this.paint(); e.preventDefault(); }
+      else if (e.key === 'ArrowUp') { this.hi = Math.max(0, this.hi - 1); this.paint(); e.preventDefault(); }
+      else if (e.key === 'Enter') { if (this.shown[this.hi]) { this.pick(this.shown[this.hi]); e.preventDefault(); e.stopPropagation(); } }
+      else if (e.key === 'Escape') { this.close(); e.stopPropagation(); }
+    };
+    this.onListDown = e => { // escolhe ao tocar/clicar (antes de o campo perder o foco)
+      const it = e.target.closest('[data-t]'); if (!it) return;
+      e.preventDefault(); this.pick(it.dataset.t);
+    };
+    for (const el of [this.nm]) { el.addEventListener('focus', this.onFocus); el.addEventListener('blur', this.onBlur); }
+    this.tm.addEventListener('focus', this.onTeamFocus); this.tm.addEventListener('blur', this.onTeamBlur);
+    this.tm.addEventListener('input', this.onTeamInput); this.tm.addEventListener('keydown', this.onTeamKey);
+    this.list.addEventListener('pointerdown', this.onListDown);
     if (!J.isTouch) setTimeout(() => (this.nm.value ? this.tm : this.nm).focus(), 400);
     J.audio.music('menu');
   },
   exit() {
-    this.form.style.display = 'none'; J.typing = false;
-    for (const el of [this.nm, this.tm]) { el.removeEventListener('focus', this.focus); el.removeEventListener('blur', this.blur); el.blur(); }
+    this.form.style.display = 'none'; J.typing = false; this.close();
+    this.nm.removeEventListener('focus', this.onFocus); this.nm.removeEventListener('blur', this.onBlur);
+    this.tm.removeEventListener('focus', this.onTeamFocus); this.tm.removeEventListener('blur', this.onTeamBlur);
+    this.tm.removeEventListener('input', this.onTeamInput); this.tm.removeEventListener('keydown', this.onTeamKey);
+    this.list.removeEventListener('pointerdown', this.onListDown);
+    this.nm.blur(); this.tm.blur();
+  },
+  // busca sem acento, por nome ou número
+  findTeam(t) {
+    const n = J.data.norm(t); if (!n || n === 'x') return null;
+    if (n === J.data.norm(J.VISITANTE)) return J.VISITANTE;
+    return this.teams.find(x => J.data.norm(x) === n) || null;
+  },
+  render(q) {
+    const nq = String(q || '').trim() ? J.data.norm(q).replace(/-/g, ' ').trim() : '';
+    const words = nq ? nq.split(' ') : [];
+    const match = t => { const nt = J.data.norm(t).replace(/-/g, ' '); return words.every(w => nt.includes(w)); };
+    const res = this.teams.filter(match).slice(0, 60);
+    this.shown = (!nq || match(J.VISITANTE) || 'visitante'.startsWith(nq) ? [J.VISITANTE] : []).concat(res);
+    this.hi = Math.min(this.hi, Math.max(0, this.shown.length - 1));
+    this.list.textContent = '';
+    if (!this.shown.length) {
+      const d = document.createElement('div'); d.className = 'none'; d.textContent = 'NENHUMA EQUIPE ENCONTRADA'; this.list.appendChild(d);
+    }
+    for (const t of this.shown) {
+      const d = document.createElement('div'); d.dataset.t = t; d.setAttribute('role', 'option');
+      d.textContent = t === J.VISITANTE ? '★ VISITANTE (SEM EQUIPE)' : t;
+      if (t === J.VISITANTE) d.className = 'vis';
+      this.list.appendChild(d);
+    }
+    this.list.classList.add('open'); this.tm.setAttribute('aria-expanded', 'true');
+    this.paint();
+  },
+  paint() {
+    [...this.list.querySelectorAll('[data-t]')].forEach((d, i) => d.classList.toggle('on', i === this.hi));
+    const on = this.list.querySelector('.on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest' });
+  },
+  close() { if (this.list) { this.list.classList.remove('open'); this.tm.setAttribute('aria-expanded', 'false'); } },
+  pick(t) {
+    this.selected = t; this.tm.value = t; this.close(); J.audio.sfx('cursor');
+    this.tm.blur();
   },
   confirm() {
     const D = J.data;
-    const n = D.clean(this.nm.value, 12), t = D.clean(this.tm.value, 15);
-    if (!n && !t) this.err = 'DIGITE SEU NOME E SUA EQUIPE!';
+    const n = D.clean(this.nm.value, 12);
+    const t = this.selected || this.findTeam(this.tm.value);
+    if (!n && !t) this.err = 'DIGITE SEU NOME E ESCOLHA A EQUIPE!';
     else if (!n) this.err = 'DIGITE SEU NOME!';
-    else if (!t) this.err = 'DIGITE SUA EQUIPE!';
+    else if (!t) this.err = this.tm.value.trim() ? 'ESCOLHA SUA EQUIPE NA LISTA!' : 'ESCOLHA SUA EQUIPE!';
     else {
       D.profile.name = n; D.profile.team = t; D.saveProfile();
       D.syncCape(); D.subscribe();
       J.audio.sfx('confirm'); J.go('personagem'); return;
     }
     this.errT = 120; J.audio.sfx('error');
+    if (!t && n) setTimeout(() => this.tm.focus(), 50);
   },
   update() {
     if (this.errT) this.errT--;
     if (J.pressed.confirm) {
-      if (document.activeElement === this.nm && !this.tm.value) { this.tm.focus(); return; }
+      if (document.activeElement === this.nm && !this.selected) { this.tm.focus(); return; }
       this.confirm(); return;
     }
     if (J.hit(this.btn)) { this.confirm(); return; }
@@ -56,9 +122,11 @@ J.scenes.cadastro = {
     J.text('NOME', 92, 57, { align: 'right', color: '#fff' });
     J.text('(ATÉ 12)', 92, 67, { align: 'right', color: '#8a94c8' });
     J.text('EQUIPE', 92, 95, { align: 'right', color: '#fff' });
-    J.text('(ATÉ 15)', 92, 105, { align: 'right', color: '#8a94c8' });
+    J.text('(BUSQUE)', 92, 105, { align: 'right', color: '#8a94c8' });
     // molduras dos campos (os campos reais são HTML por cima)
     for (const y of [52, 90]) { J.rect(99, y - 1, 162, 20, '#fff'); J.rect(100, y, 160, 18, '#0a0c20'); }
+    if (this.selected) J.text('OK', 246, 95, { color: '#7af0a0' });
+    else J.text('▼', 252, 95, { color: '#8a94c8' });
     if (this.errT > 0 && (this.errT > 30 || J.blink(10))) J.text(this.err, 160, 118, { align: 'center', color: '#ff4d5e', shadow: true });
     J.drawButton(this.btn, true);
     J.drawButton(this.back, false);
