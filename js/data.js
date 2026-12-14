@@ -25,9 +25,48 @@
       if (b.kind === 'api') return D.api('POST', { type: 'cape', name: D.profile.name, team: D.profile.team });
       return b.db.doc('capes/' + k).set({ name: D.profile.name, team: D.profile.team, at: Date.now() });
     }).catch(() => { });
+    D.saveProgress();
   };
   D.justinoUnlocked = () => !!D.unlocks[D.key()];
-  D.unlockJustino = () => { D.unlocks[D.key()] = true; J.store.set('unlocks', D.unlocks); };
+  D.unlockJustino = () => { D.unlocks[D.key()] = true; J.store.set('unlocks', D.unlocks); D.saveProgress(); };
+
+  // ---------- progresso completo salvo online pelo NOME + EQUIPE ----------
+  // (personagem escolhido, capa, Justino liberado e recordes; os recordes já ficam no ranking)
+  D.progressOf = () => ({ name: D.profile.name, team: D.profile.team, char: D.profile.char, cape: D.hasCape(), justino: D.justinoUnlocked(), at: Date.now() });
+  let progQueue = Promise.resolve();
+  D.saveProgress = function () { // um salvamento por vez, sempre com o estado mais recente
+    if (!D.profile.name || !D.profile.team) return progQueue;
+    progQueue = progQueue.then(async () => {
+      const prog = D.progressOf(), k = D.key();
+      try {
+        const b = await D.getBackend(); if (!b) return;
+        if (b.kind === 'api') await D.api('POST', { type: 'progress', prog });
+        else await b.db.doc('progress/' + k).set(prog);
+      } catch (e) { }
+    });
+    return progQueue;
+  };
+  // traz o progresso de volta (em qualquer aparelho) e junta com o que já existe aqui
+  D.loadProgress = async function () {
+    const k = D.key();
+    try {
+      const b = await D.getBackend(); if (!b) return false;
+      let prog = null;
+      if (b.kind === 'api') { const j = await D.api('GET', null, '?progress=' + encodeURIComponent(k)); prog = j.progress || null; if (j.cape) prog = Object.assign({ cape: true }, prog); }
+      else {
+        const s = await b.db.doc('progress/' + k).get(); prog = s.exists ? Object.assign({}, s.data()) : null;
+        const c = await b.db.doc('capes/' + k).get(); if (c.exists) prog = Object.assign({ cape: true }, prog);
+      }
+      if (!prog) { D.saveProgress(); return false; }
+      if (prog.cape && !D.capes[k]) { D.capes[k] = true; J.store.set('capes', D.capes); }
+      if (prog.justino && !D.unlocks[k]) { D.unlocks[k] = true; J.store.set('unlocks', D.unlocks); }
+      if (prog.char && J.art.CHARS.some(c => c.id === prog.char)) { D.profile.char = prog.char; D.saveProfile(); }
+      // se este aparelho tinha algo a mais, manda de volta
+      if ((D.hasCape() && !prog.cape) || (D.justinoUnlocked() && !prog.justino)) D.saveProgress();
+      await D.refresh(); // recordes do ranking
+      return true;
+    } catch (e) { return false; }
+  };
 
   // ---------- recordes locais (deste aparelho) ----------
   D.localBest = J.store.get('best', {}); // chave: m_key -> registro

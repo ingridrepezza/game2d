@@ -15,7 +15,7 @@ J.scenes.cadastro = {
     this.selected = this.findTeam(D.profile.team) || null;
     this.tm.value = this.selected || '';
     this.form.style.display = 'block';
-    this.err = ''; this.errT = 0; this.hi = 0; this.shown = [];
+    this.err = ''; this.errT = 0; this.hi = 0; this.shown = []; this.loading = false;
     this.btn = { x: 110, y: 138, w: 100, h: 20, label: 'CONFIRMAR' };
     this.back = { x: 8, y: 158, w: 56, h: 16, label: 'VOLTAR' };
     // eventos
@@ -94,14 +94,21 @@ J.scenes.cadastro = {
     else if (!t) this.err = this.tm.value.trim() ? 'ESCOLHA SUA EQUIPE NA LISTA!' : 'ESCOLHA SUA EQUIPE!';
     else {
       D.profile.name = n; D.profile.team = t; D.saveProfile();
-      D.syncCape(); D.subscribe();
-      J.audio.sfx('confirm'); J.go('personagem'); return;
+      D.subscribe();
+      J.audio.sfx('confirm');
+      // busca o progresso salvo deste nome + equipe (no máximo 5 s)
+      this.loading = true; this.loadMsg = ''; this.close(); this.nm.blur(); this.tm.blur(); this.form.style.display = 'none';
+      const done = ok => { if (!this.loading) return; this.loading = false; J.go('personagem'); };
+      setTimeout(() => done(false), 5000);
+      D.loadProgress().then(ok => { if (ok) { this.loadMsg = 'PROGRESSO RECUPERADO!'; setTimeout(() => done(true), 700); } else done(false); });
+      return;
     }
     this.errT = 120; J.audio.sfx('error');
     if (!t && n) setTimeout(() => this.tm.focus(), 50);
   },
   update() {
     if (this.errT) this.errT--;
+    if (this.loading) { J.taps = []; return; }
     if (J.pressed.confirm) {
       if (document.activeElement === this.nm && !this.selected) { this.tm.focus(); return; }
       this.confirm(); return;
@@ -130,5 +137,10 @@ J.scenes.cadastro = {
     if (this.errT > 0 && (this.errT > 30 || J.blink(10))) J.text(this.err, 160, 118, { align: 'center', color: '#ff4d5e', shadow: true });
     J.drawButton(this.btn, true);
     J.drawButton(this.back, false);
+    if (this.loading) {
+      J.rect(0, 0, J.W, J.H, 'rgba(5,6,20,0.8)');
+      J.text(this.loadMsg || 'CARREGANDO PROGRESSO...', 160, 84, { align: 'center', color: this.loadMsg ? '#7af0a0' : '#fff', shadow: true });
+      if (!this.loadMsg) for (let i = 0; i < 3; i++) J.rect(150 + i * 8, 98, 4, 4, (J.frame >> 3) % 3 === i ? '#ffe14d' : '#3a3e5a');
+    }
   }
 };

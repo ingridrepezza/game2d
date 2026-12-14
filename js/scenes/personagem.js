@@ -14,7 +14,7 @@ J.scenes.personagem = {
   cell(i) { return { x: 6 + (i % 6) * 26, y: 34 + Math.floor(i / 6) * 56, w: 25, h: 52 }; },
   choose() {
     if (this.locked(this.sel)) { J.audio.sfx('error'); this.msgT = 120; return; }
-    J.data.profile.char = J.art.CHARS[this.sel].id; J.data.saveProfile();
+    J.data.profile.char = J.art.CHARS[this.sel].id; J.data.saveProfile(); J.data.saveProgress();
     J.audio.sfx('confirm'); J.go('missao');
   },
   update() {
