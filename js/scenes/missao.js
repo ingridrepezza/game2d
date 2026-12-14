@@ -8,7 +8,7 @@ J.scenes.missao = {
     this.back = { x: 8, y: 160, w: 60, h: 17, label: 'VOLTAR' };
     this.rank = { x: 120, y: 160, w: 84, h: 17, label: 'RANKING' };
     this.previews = [0, 1, 2].map(i => this.makePreview(i));
-    J.data.subscribe();
+    J.data.subscribe(); J.data.refresh();
     J.audio.music('menu');
   },
   item(i) { return { x: 44, y: 54 + i * 17, w: 232, h: 15 }; },

@@ -10,7 +10,7 @@ J.scenes.ranking = {
     this.tabs = [{ x: 70, y: 18, w: 88, h: 12 }, { x: 162, y: 18, w: 88, h: 12 }];
     this.dirty = true; this.me = J.data.key();
     if (!this.listening) { this.listening = true; J.data.onChange(() => { this.dirty = true; }); }
-    J.data.subscribe();
+    J.data.subscribe(); J.data.refresh(); // dados novos ao abrir o ranking
     if (!p || !p.fromResult) J.audio.music('menu');
   },
   calc() {

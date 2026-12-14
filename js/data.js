@@ -20,7 +20,11 @@
   D.hasCape = (k = D.key()) => !!D.capes[k];
   D.giveCape = function () {
     const k = D.key(); D.capes[k] = true; J.store.set('capes', D.capes);
-    D.withDb(db => db.doc('capes/' + k).set({ name: D.profile.name, team: D.profile.team, at: Date.now() })).catch(() => { });
+    D.getBackend().then(b => {
+      if (!b) return;
+      if (b.kind === 'api') return D.api('POST', { type: 'cape', name: D.profile.name, team: D.profile.team });
+      return b.db.doc('capes/' + k).set({ name: D.profile.name, team: D.profile.team, at: Date.now() });
+    }).catch(() => { });
   };
   D.justinoUnlocked = () => !!D.unlocks[D.key()];
   D.unlockJustino = () => { D.unlocks[D.key()] = true; J.store.set('unlocks', D.unlocks); };
@@ -57,6 +61,34 @@
     return dbPromise;
   };
   D.withDb = async function (fn) { const db = await D.getDb(); if (!db) throw new Error('offline'); return fn(db); };
+  // API própria quando o jogo está hospedado na Vercel
+  D.api = async function (method, body, query) {
+    const ctl = window.AbortController ? new AbortController() : null;
+    const t = setTimeout(() => ctl && ctl.abort(), 8000);
+    try {
+      const r = await fetch('api/ranking' + (query || ''), { method, cache: 'no-store', signal: ctl ? ctl.signal : undefined,
+        headers: body ? { 'Content-Type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined });
+      const j = await r.json(); if (!j || !j.ok) throw new Error((j && j.error) || 'erro');
+      return j;
+    } finally { clearTimeout(t); }
+  };
+  let backendPromise = null;
+  D.getBackend = function () {
+    if (backendPromise) return backendPromise;
+    backendPromise = (async () => {
+      try { const j = await D.api('GET'); D.dbState = 'online'; D.onlineBest = filterValid(j.best); D.backendKind = 'api'; return { kind: 'api' }; } catch (e) { }
+      const db = await D.getDb();
+      if (db) { D.backendKind = 'claude'; return { kind: 'claude', db }; }
+      D.dbState = 'local'; return null;
+    })();
+    return backendPromise;
+  };
+  function filterValid(m) { const o = {}; for (const id in (m || {})) if (D.valid(m[id])) o[id] = m[id]; return o; }
+  D.refresh = async function () {
+    const b = await D.getBackend(); if (!b || b.kind !== 'api') return;
+    try { const j = await D.api('GET'); D.onlineBest = filterValid(j.best); D.dbState = 'online'; } catch (e) { D.dbState = 'erro'; }
+    D.emit();
+  };
 
   // ouvir o ranking compartilhado em tempo real
   D.listeners = [];
@@ -64,8 +96,14 @@
   let subscribed = false;
   D.subscribe = async function () {
     if (subscribed) return; subscribed = true;
-    const db = await D.getDb();
-    if (!db) { D.emit(); return; }
+    const b = await D.getBackend();
+    if (!b) { D.emit(); return; }
+    if (b.kind === 'api') { // atualiza o ranking a cada 15 s
+      D.refresh();
+      setInterval(() => { if (!document.hidden) D.refresh(); }, 15000);
+      return;
+    }
+    const db = b.db;
     try {
       db.collection('best').onSnapshot(snap => {
         const m = {};
@@ -103,7 +141,9 @@
     if (D.better(rec, prevLocal)) { D.localBest[id] = rec; J.store.set('best', D.localBest); }
     else if (prevLocal && prevLocal.cape !== rec.cape) { prevLocal.cape = rec.cape; prevLocal.char = rec.char; J.store.set('best', D.localBest); }
     try {
-      const db = await D.getDb(); if (!db) return { ok: true, online: false };
+      const b = await D.getBackend(); if (!b) return { ok: true, online: false };
+      if (b.kind === 'api') { await D.api('POST', { type: 'play', rec }); D.refresh(); return { ok: true, online: true }; }
+      const db = b.db;
       const pid = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
       await db.collection('plays').doc(pid).set(rec);
       const ref = db.collection('best').doc(id);
@@ -118,7 +158,9 @@
   // capa salva online (recupera em outro aparelho)
   D.syncCape = async function () {
     try {
-      const db = await D.getDb(); if (!db) return;
+      const b = await D.getBackend(); if (!b) return;
+      if (b.kind === 'api') { const j = await D.api('GET', null, '?cape=' + encodeURIComponent(D.key())); if (j.cape && !D.hasCape()) { D.capes[D.key()] = true; J.store.set('capes', D.capes); } return; }
+      const db = b.db;
       const s = await db.doc('capes/' + D.key()).get();
       if (s.exists && !D.hasCape()) { D.capes[D.key()] = true; J.store.set('capes', D.capes); }
     } catch (e) { }

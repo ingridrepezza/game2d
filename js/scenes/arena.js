@@ -134,15 +134,23 @@
     const can = A.state === 'play' && P.stun <= 0;
     let ix = 0, iy = 0;
     if (can) { if (J.isDown('left')) ix--; if (J.isDown('right')) ix++; if (J.isDown('up')) iy--; if (J.isDown('down')) iy++; }
+    // controle P1: só o analógico esquerdo (cima/baixo = frente/trás, lados = direita/esquerda)
+    const p1 = J.pads.p1s, p2 = J.pads.p2s;
+    if (can && p1) { iy += p1.ly; ix += p1.lx; }
     const slip = A.puddles.some(pd => Math.hypot(pd.x - P.x, pd.y - P.y) < pd.r);
     const acc = slip ? 0.05 : 0.16;
-    if (ix || iy) { const n = Math.hypot(ix, iy); P.vx += ix / n * acc; P.vy += iy / n * acc; const ta = Math.atan2(iy, ix); let da = ta - P.ang; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI; P.ang += da * 0.2; }
+    if (ix || iy) { const n = Math.max(1, Math.hypot(ix, iy)); P.vx += ix / n * acc; P.vy += iy / n * acc; const ta = Math.atan2(iy, ix); let da = ta - P.ang; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI; P.ang += da * 0.2; }
     else { const f = slip ? 0.985 : 0.8; P.vx *= f; P.vy *= f; }
     if (P.stun > 0) P.ang += 0.25;
     bodyMove(P, slip ? 1.9 : 1.35);
-    if (can && J.pressed.action) launch();
+    // controle P2: Y lança, B (segurando) coleta
+    // segurando o botão, lança em sequência até esvaziar a carga
+    const fireTap = J.pressed.action || (p2 && p2.yEdge);
+    const fireHold = J.isDown('action') || (p2 && p2.y);
+    if (can && (fireTap || (fireHold && P.carry > 0 && P.cd <= 0))) launch();
+    A.intake = J.pads.p2 == null || !!(p2 && p2.b && !p2.start); // sem P2 definido a coleta é automática
     // recolhe pólen do chão
-    for (const q of A.pol) if (q.state === 'ground' && P.carry < CAP && P.stun <= 0 && Math.hypot(q.x - P.x, q.y - P.y) < 10) { q.dead = true; P.carry++; J.audio.sfx('coin'); }
+    for (const q of A.pol) if (A.intake && q.state === 'ground' && P.carry < CAP && P.stun <= 0 && Math.hypot(q.x - P.x, q.y - P.y) < 10) { q.dead = true; P.carry++; J.audio.sfx('coin'); }
 
     // robô rival (azul): marca o jogador perto da colmeia, senão passeia
     F.t++;
@@ -287,6 +295,7 @@
     c.fillStyle = '#fff'; c.fillRect(-9, -7, 18, 1); c.fillRect(-9, 6, 18, 1);
     c.fillStyle = '#26272e'; c.fillRect(-6, -5, 12, 10);
     c.fillStyle = '#ffd23c'; c.fillRect(6, -2, 3, 4); // frente (lançador)
+    if (!blue && A.intake && J.pads.p2 != null) { c.fillStyle = J.frame % 8 < 4 ? '#7af0a0' : '#3fd06a'; c.fillRect(-10, -4, 2, 8); } // coletor ligado
     c.restore();
     if (blue) { // rival: visor de robô vermelho
       J.rect(r.x - 4, r.y - 3, 8, 6, '#14101a'); J.rect(r.x - 3, r.y - 1, 2, 2, '#ff3030'); J.rect(r.x + 1, r.y - 1, 2, 2, '#ff3030');
@@ -341,6 +350,16 @@
     J.box(3, 52, FX - 8, 30, 'rgba(20,24,58,0.9)', '#fff');
     J.text('COMBO', 8, 56, { color: '#ff7ab0' }); J.text(String(A.combo), FX - 9, 56, { align: 'right', scale: 2, color: '#fff' });
     J.text(A.combo >= 5 ? 'x2 ATIVO!' : 'x2 COM 5', 8, 70, { color: A.combo >= 5 ? '#ffe14d' : '#8a94c8' });
+    if (J.pads.connected || J.pads.p1 != null || J.pads.p2 != null || J.pads.blocked) {
+      J.box(3, 140, FX - 8, 36, 'rgba(20,24,58,0.95)', '#fff');
+      if (J.pads.blocked) { J.text('CONTROLE', 8, 145, { color: '#ff6060' }); J.text('BLOQUEADO', 8, 155, { color: '#ff6060' }); J.text('NESTE LINK', 8, 165, { color: '#ff6060' }); }
+      else {
+        J.text('P1', 8, 145, { color: '#ffe14d' }); J.text(J.pads.p1 != null ? 'OK' : 'START+A', FX - 9, 145, { align: 'right', color: J.pads.p1 != null ? '#7af0a0' : '#8a94c8' });
+        J.text('P2', 8, 155, { color: '#ffe14d' }); J.text(J.pads.p2 != null ? 'OK' : 'START+B', FX - 9, 155, { align: 'right', color: J.pads.p2 != null ? '#7af0a0' : '#8a94c8' });
+        if (J.pads.p2 != null) J.text(A.intake ? 'COLETOR ON' : 'B = COLETA', 8, 165, { color: A.intake ? '#7af0a0' : '#8a94c8' });
+      }
+    }
+    if (J.pads.msg && J.pads.msg.t > 0) { J.rect(0, 124, J.W, 12, 'rgba(5,6,20,0.85)'); J.text(J.pads.msg.text, 160, 127, { align: 'center', color: '#7af0a0' }); }
     const RX = FX + FS + 5;
     J.box(RX, 18, 320 - RX - 3, 30, 'rgba(20,24,58,0.9)', '#fff');
     J.text('CARGA', RX + 5, 22, { color: '#ffe14d' });
@@ -355,7 +374,7 @@
       J.text(s, 160, 66, { align: 'center', scale: 3, color: n > 0 ? '#fff' : '#3fe07a', shadow: '#1b2f7a' });
       J.text('PEGUE PÓLEN E LANCE NA CÉLULA ACESA!', 160, 94, { align: 'center', color: '#ffe14d', shadow: true });
       J.text('3 PÓLENS = 1 TIP = ' + TIP_PTS + ' PTS - ESTACIONAR NO FIM = ' + PARK_PTS, 160, 105, { align: 'center', color: '#fff', shadow: true });
-      J.text(J.isTouch ? 'DIRECIONAL MOVE - LANÇAR ARREMESSA' : 'SETAS/WASD MOVEM - ESPAÇO LANÇA', 160, 114, { align: 'center', color: '#8a94c8' });
+      J.text(J.pads.connected ? 'START+A: P1 ANDA - START+B: P2 Y LANÇA/B COLETA' : J.isTouch ? 'DIRECIONAL MOVE - LANÇAR ARREMESSA' : 'SETAS/WASD MOVEM - ESPAÇO LANÇA', 160, 114, { align: 'center', color: '#8a94c8' });
     }
     if (A.state === 'end' || A.state === 'done') {
       J.rect(0, 64, J.W, 40, 'rgba(5,6,20,0.75)');

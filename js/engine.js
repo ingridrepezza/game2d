@@ -360,7 +360,41 @@ function drawTouch() {
 // ---------- laço principal (60 quadros fixos) ----------
 let last = performance.now(), acc = 0;
 const STEP = 1000 / 60;
+// ---------- controles (gamepad, ex.: Logitech F310 no modo X) ----------
+// Como no FTC: START + A define o P1 (pilota) e START + B define o P2 (mecanismo).
+J.pads = { p1: null, p2: null, blocked: false, connected: 0 };
+const padPrev = {};
+function padRead(gp) {
+  const std = gp.mapping === 'standard';
+  const btn = i => !!(gp.buttons[i] && (gp.buttons[i].pressed || gp.buttons[i].value > 0.5));
+  // padrão (modo X): A0 B1 X2 Y3 START9 | modo D (DirectInput): X0 A1 B2 Y3 START9
+  const b = std ? { a: btn(0), b: btn(1), y: btn(3), start: btn(9) } : { a: btn(1), b: btn(2), y: btn(3), start: btn(9) };
+  const ax = i => { const v = gp.axes[i] || 0; return Math.abs(v) < 0.15 ? 0 : v; };
+  b.lx = ax(0); b.ly = ax(1); b.rx = ax(2); b.ry = ax(std ? 3 : 5);
+  return b;
+}
+J.pollPads = function () {
+  let list;
+  try { list = navigator.getGamepads ? navigator.getGamepads() : []; } catch (e) { J.pads.blocked = true; return; }
+  J.pads.connected = 0;
+  const st = {};
+  for (const gp of list || []) {
+    if (!gp || !gp.connected) continue;
+    J.pads.connected++;
+    const b = padRead(gp), pv = padPrev[gp.index] || {};
+    b.yEdge = b.y && !pv.y; b.aEdge = b.a && !pv.a; b.bEdge = b.b && !pv.b;
+    if (b.start && b.aEdge) { J.pads.p1 = gp.index; J.audio && J.audio.sfx('confirm'); J.pads.msg = { t: 120, text: 'CONTROLE ' + (gp.index + 1) + ' = P1 (PILOTO)' }; }
+    if (b.start && b.bEdge) { J.pads.p2 = gp.index; J.audio && J.audio.sfx('confirm'); J.pads.msg = { t: 120, text: 'CONTROLE ' + (gp.index + 1) + ' = P2 (MECANISMO)' }; }
+    padPrev[gp.index] = b; st[gp.index] = b;
+  }
+  J.pads.p1s = J.pads.p1 != null ? st[J.pads.p1] || null : null;
+  J.pads.p2s = J.pads.p2 != null ? st[J.pads.p2] || null : null;
+  if (J.pads.msg && J.pads.msg.t > 0) J.pads.msg.t--;
+};
+window.addEventListener('gamepaddisconnected', e => { if (J.pads.p1 === e.gamepad.index) J.pads.p1 = null; if (J.pads.p2 === e.gamepad.index) J.pads.p2 = null; });
+
 function step() {
+  J.pollPads();
   // botões globais
   if (J.hit(J.soundBtn)) { J.audio.unlock(); J.audio.setMuted(!J.settings.muted); }
   if (J.scene && J.scene.pausable && !J.trans) {
