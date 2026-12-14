@@ -231,27 +231,32 @@
     sheet('pigeon', 16, 16, 2, ball('#ffcc22', '#c8900c', '#fff2a0', '#7a4a06'));  // pólen (missão 1)
     sheet('gull', 16, 16, 2, ball('#e8243c', '#a8141f', '#ff8a95', '#4a0610'));    // néctar vermelho (missão 2)
     sheet('gull2', 16, 16, 2, ball('#2a5ae0', '#1a3aa8', '#8ab0ff', '#08184a'));   // néctar azul (missão 2)
-    // caranguejo (vermelho) e siri (azul)
-    const crab = (body, dark) => (g, f, o) => {
-      P(g, o, 3, 8, 10, 5, body); P(g, o, 4, 7, 8, 1, body); P(g, o, 4, 12, 8, 1, dark);
-      P(g, o, 5, 4, 1, 3, dark); P(g, o, 10, 4, 1, 3, dark); P(g, o, 4, 3, 3, 2, '#fff'); P(g, o, 9, 3, 3, 2, '#fff'); P(g, o, 5, 3, 1, 2, '#000'); P(g, o, 10, 3, 1, 2, '#000');
-      const cy = f ? 4 : 6; P(g, o, 0, cy, 3, 3, body); P(g, o, 13, cy, 3, 3, body); P(g, o, 0, cy, 1, 1, '#fff'); P(g, o, 15, cy, 1, 1, '#fff');
-      for (let i = 0; i < 3; i++) { P(g, o, 2 + i * 1, 13 + (f + i) % 2, 1, 2, dark); P(g, o, 13 - i, 13 + (f + i + 1) % 2, 1, 2, dark); }
-      P(g, o, 6, 10, 4, 1, '#000');
+    // robô voador (inimigo de chão): pequeno, cinza, olhos vermelhos, garras e propulsor de fogo
+    const flyBot = (eye, M = '#9aa2b4', MD = '#6a7286', ML = '#c8ced8') => (g, f, o) => {
+      const OUT = '#22262e';
+      const up = f ? 0 : 1; // flutua um pouquinho
+      // antena
+      P(g, o, 7, up, 1, 2, OUT); P(g, o, 6, up - 1 < 0 ? 0 : up - 1, 3, 1, ML);
+      // cabeça
+      P(g, o, 5, 2 + up, 6, 4, OUT); P(g, o, 6, 2 + up, 4, 3, M); P(g, o, 6, 2 + up, 4, 1, ML);
+      P(g, o, 6, 3 + up, 4, 1, '#3a0a0a'); P(g, o, 6, 3 + up, 1, 1, eye); P(g, o, 9, 3 + up, 1, 1, eye); P(g, o, 7, 3 + up, 2, 1, '#ff6a6a');
+      // corpo
+      P(g, o, 4, 6 + up, 8, 5, OUT); P(g, o, 5, 6 + up, 6, 4, M); P(g, o, 9, 7 + up, 2, 3, MD); P(g, o, 5, 6 + up, 6, 1, ML);
+      P(g, o, 7, 8 + up, 2, 1, MD);
+      // braços finos com garras
+      P(g, o, 3, 7 + up, 1, 3, OUT); P(g, o, 12, 7 + up, 1, 3, OUT);
+      P(g, o, 2, 10 + up - f, 3, 2, MD); P(g, o, 2, 11 + up - f, 1, 1, OUT); P(g, o, 4, 11 + up - f, 1, 1, OUT);
+      P(g, o, 11, 10 + up + f - 1, 3, 2, MD); P(g, o, 11, 11 + up + f - 1, 1, 1, OUT); P(g, o, 13, 11 + up + f - 1, 1, 1, OUT);
+      // bocal e fogo
+      P(g, o, 7, 11 + up, 2, 1, OUT);
+      P(g, o, 6, 12 + up, 4, 2, '#ffb020'); P(g, o, 7, 12 + up, 2, 2, '#fff0a0');
+      P(g, o, f ? 6 : 8, 14 + up, 2, 2 - up, '#ff7a10');
     };
-    sheet('crab', 16, 16, 2, crab('#e8442c', '#a82418'));
-    sheet('siri', 16, 16, 2, crab('#3a7ad8', '#1e4a98'));
-    // robô de competição visto de lado (frente para a esquerda)
-    const ftc = (bump, bumpDark) => (g, f, o) => {
-      P(g, o, 3, 4, 10, 6, '#3a3e4a'); P(g, o, 3, 4, 10, 1, '#6a7286');      // chassi
-      P(g, o, 9, 1, 2, 4, '#8a92a4'); P(g, o, 8, 0, 4, 2, '#ffd23c');          // braço/lançador
-      P(g, o, 0, 6, 4, 2, '#ffd23c'); P(g, o, 0, 8, 2, 1, '#c8a020');          // coletor na frente
-      P(g, o, 5, 5, 2, 2, f ? '#7af0a0' : '#2a8a4a');                          // luz de status
-      P(g, o, 2, 10, 12, 3, bump); P(g, o, 2, 10, 12, 1, '#fff'); P(g, o, 2, 12, 12, 1, bumpDark); // para-choque
-      for (const wx of [3, 10]) { P(g, o, wx, 12, 4, 4, '#101014'); P(g, o, wx + 1, 13, 2, 2, '#8a92a4'); P(g, o, wx + (f ? 1 : 2), 12, 1, 1, '#5a5e6a'); }
-    };
-    sheet('cat', 16, 16, 2, ftc('#3a5ae0', '#1a3aa8'));  // robô azul (rápido)
-    sheet('bot', 16, 16, 2, ftc('#e8243c', '#a8141f'));  // robô vermelho
+    // cada tipo de robô tem uma cor (corpo, sombra, brilho)
+    sheet('crab', 16, 16, 2, flyBot('#ffe14d', '#e8443c', '#a8241c', '#ff8a7a'));  // vermelho — missão 1 (no lugar do caranguejo)
+    sheet('cat', 16, 16, 2, flyBot('#ff2a2a', '#3a7ad8', '#1e4a98', '#8ab8ff'));   // azul — missão 1 (o mais rápido)
+    sheet('siri', 16, 16, 2, flyBot('#ff2a2a', '#3fb57a', '#1f7a4a', '#8af0b0'));  // verde — missão 2 (no lugar do siri)
+    sheet('bot', 16, 16, 2, flyBot('#ff2a2a'));                                   // cinza — esconderijo, forte e os do chefão
     // moeda (4 quadros girando)
     sheet('coin', 12, 12, 4, (g, f, o) => {
       const w = [8, 6, 2, 6][f], x = 6 - w / 2;
