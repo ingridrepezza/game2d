@@ -12,7 +12,7 @@
 const URL_ = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
 const MAX = { 1: 40000, 2: 45000, 3: 30000 };
-const K_BEST = 'justice:best', K_PLAYS = 'justice:plays', K_CAPES = 'justice:capes';
+const K_BEST = 'justice:best', K_PLAYS = 'justice:plays', K_CAPES = 'justice:capes', K_PROG = 'justice:progress';
 
 async function redis(cmd) {
   const r = await fetch(URL_, { method: 'POST', headers: { Authorization: 'Bearer ' + TOKEN, 'Content-Type': 'application/json' }, body: JSON.stringify(cmd) });
@@ -33,7 +33,7 @@ function sanitize(r) {
   if (!MAX[mission]) return null;
   const score = Number(r.score);
   if (!isFinite(score) || score < 0 || score > MAX[mission]) return null;
-  const name = clean(r.name, 12), team = clean(r.team, 15);
+  const name = clean(r.name, 12), team = clean(r.team, 30);
   if (!name || !team) return null;
   const out = {
     mission, name, team, score: Math.floor(score),
@@ -56,6 +56,12 @@ module.exports = async function handler(req, res) {
   if (!URL_ || !TOKEN) return res.status(200).json({ ok: false, error: 'banco não configurado' });
   try {
     if (req.method === 'GET') {
+      if (req.query && req.query.progress) { // progresso do jogador (nome + equipe)
+        const k = String(req.query.progress).slice(0, 60);
+        const [raw, cape] = await Promise.all([redis(['HGET', K_PROG, k]), redis(['HGET', K_CAPES, k])]);
+        let progress = null; try { progress = raw ? JSON.parse(raw) : null; } catch (e) { }
+        return res.status(200).json({ ok: true, progress, cape: !!cape });
+      }
       if (req.query && req.query.cape) {
         const v = await redis(['HGET', K_CAPES, String(req.query.cape).slice(0, 60)]);
         return res.status(200).json({ ok: true, cape: !!v });
@@ -67,8 +73,21 @@ module.exports = async function handler(req, res) {
     }
     if (req.method === 'POST') {
       const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
+      if (body.type === 'progress') {
+        const p = body.prog || {};
+        const name = clean(p.name, 12), team = clean(p.team, 30);
+        if (!name || !team) return res.status(400).json({ ok: false, error: 'dados inválidos' });
+        const k = key(name, team);
+        let cur = null; try { const raw = await redis(['HGET', K_PROG, k]); cur = raw ? JSON.parse(raw) : null; } catch (e) { }
+        // conquistas nunca se perdem: capa e Justino só passam de "não" para "sim"
+        const prog = { name, team, char: String(p.char || 'sofia').replace(/[^a-z]/g, '').slice(0, 12) || 'sofia',
+          cape: !!p.cape || !!(cur && cur.cape), justino: !!p.justino || !!(cur && cur.justino), at: Date.now() };
+        await redis(['HSET', K_PROG, k, JSON.stringify(prog)]);
+        if (prog.cape) await redis(['HSET', K_CAPES, k, JSON.stringify({ name, team, at: Date.now() })]);
+        return res.status(200).json({ ok: true });
+      }
       if (body.type === 'cape') {
-        const name = clean(body.name, 12), team = clean(body.team, 15);
+        const name = clean(body.name, 12), team = clean(body.team, 30);
         if (!name || !team) return res.status(400).json({ ok: false, error: 'dados inválidos' });
         await redis(['HSET', K_CAPES, key(name, team), JSON.stringify({ name, team, at: Date.now() })]);
         return res.status(200).json({ ok: true });
