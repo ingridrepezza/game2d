@@ -367,11 +367,11 @@
   // Seletor desenhado diretamente no canvas: mantém a estética pixel art.
   // A posição fica abaixo dos ícones de áudio/tela cheia, sem cobri-los.
   const allowedScenes = new Set(['personagem', 'missao']);
-  const languageButton = { x: 255, y: 20, w: 61, h: 13 };
+  const languageButton = { x: 255, y: 23, w: 61, h: 10 };
   const languageOptions = [
-    { code: 'pt', label: 'PT', x: 177, y: 20, w: 44, h: 13 },
-    { code: 'en', label: 'EN', x: 223, y: 20, w: 44, h: 13 },
-    { code: 'es', label: 'ES', x: 269, y: 20, w: 44, h: 13 }
+    { code: 'pt', label: 'PT', x: 177, y: 23, w: 44, h: 10 },
+    { code: 'en', label: 'EN', x: 223, y: 23, w: 44, h: 10 },
+    { code: 'es', label: 'ES', x: 269, y: 23, w: 44, h: 10 }
   ];
   let menuOpen = false;
 
@@ -411,7 +411,7 @@
         J.box(option.x, option.y, option.w, option.h,
           active ? '#e8243c' : '#14183a',
           active ? '#ffe14d' : '#fff');
-        J.text(option.label, option.x + option.w / 2, option.y + 3, {
+        J.text(option.label, option.x + option.w / 2, option.y + 2, {
           align: 'center', color: '#fff', shadow: true
         });
       }
@@ -421,7 +421,7 @@
     J.box(languageButton.x, languageButton.y, languageButton.w, languageButton.h,
       '#14183a', '#fff');
     J.text('IDIOMA ' + J.language.toUpperCase(), languageButton.x + languageButton.w / 2,
-      languageButton.y + 3, { align: 'center', color: '#ffe14d', shadow: true });
+      languageButton.y + 2, { align: 'center', color: '#ffe14d', shadow: true });
   }
 
   // Encaixa o controle no ciclo das duas telas desejadas.
