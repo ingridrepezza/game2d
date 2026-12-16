@@ -481,17 +481,49 @@
     const w = img.width; let ox = -Math.floor((camX * factor) % w); if (ox > 0) ox -= w;
     for (let x = ox; x < J.W; x += w) c.drawImage(img, x, Math.round(y + dy));
   };
-  // logo Justice (imagem extraída do vídeo de abertura)
+  // Logo Justice em pixel art, preservando os botões do canto superior direito.
   ART.logo = new Image(); ART.logo.src = 'assets/logo.png';
-  ART.logoWhite = null;
+  ART.logoPixel = null;
+  ART.logoWhitePixel = null;
+
   ART.drawLogo = function (c, x, y, sc = 1) {
     if (!ART.logo.complete || !ART.logo.naturalWidth) return;
-    if (!ART.logoWhite) {
-      const [w, g] = mk(ART.logo.width, ART.logo.height); g.drawImage(ART.logo, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, w.width, w.height); ART.logoWhite = w;
+
+    // Reduz a imagem para uma resolução baixa e amplia sem suavização.
+    const maxDisplayWidth = 52;
+    const displayWidth = Math.min(ART.logo.width * sc, maxDisplayWidth);
+    const displayHeight = displayWidth * (ART.logo.height / ART.logo.width);
+    const pixelWidth = Math.max(1, Math.round(displayWidth / 2));
+    const pixelHeight = Math.max(1, Math.round(displayHeight / 2));
+
+    if (!ART.logoPixel || ART.logoPixel.width !== pixelWidth || ART.logoPixel.height !== pixelHeight) {
+      const [pixel, pg] = mk(pixelWidth, pixelHeight);
+      pg.imageSmoothingEnabled = false;
+      pg.drawImage(ART.logo, 0, 0, pixelWidth, pixelHeight);
+      ART.logoPixel = pixel;
+
+      const [white, wg] = mk(pixelWidth, pixelHeight);
+      wg.drawImage(pixel, 0, 0);
+      wg.globalCompositeOperation = 'source-in';
+      wg.fillStyle = '#fff';
+      wg.fillRect(0, 0, pixelWidth, pixelHeight);
+      ART.logoWhitePixel = white;
     }
-    const W = ART.logo.width * sc, H = ART.logo.height * sc;
-    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [1, -1], [-1, 1]]) c.drawImage(ART.logoWhite, Math.round(x + dx), Math.round(y + dy), W, H);
-    c.drawImage(ART.logo, Math.round(x), Math.round(y), W, H);
+
+    const oldSmoothing = c.imageSmoothingEnabled;
+    c.imageSmoothingEnabled = false;
+
+    // Reserva o canto superior direito para os botões de pausa e áudio.
+    const W = pixelWidth * 2;
+    const H = pixelHeight * 2;
+    const safeX = Math.min(Math.round(x), 320 - W - 38);
+    const safeY = Math.max(1, Math.round(y));
+
+    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [1, -1], [-1, 1]]) {
+      c.drawImage(ART.logoWhitePixel, safeX + dx, safeY + dy, W, H);
+    }
+    c.drawImage(ART.logoPixel, safeX, safeY, W, H);
+    c.imageSmoothingEnabled = oldSmoothing;
   };
   ART.build = function () { ART.buildChars(); ART.buildSprites(); ART.buildTiles(); ART.buildBackgrounds(); };
 })();
