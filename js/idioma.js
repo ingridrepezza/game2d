@@ -381,13 +381,8 @@
       return;
     }
 
-    if (J.hit(languageButton)) {
-      menuOpen = !menuOpen;
-      J.audio && J.audio.sfx('cursor');
-      return;
-    }
-
     if (menuOpen) {
+      // As opções são verificadas antes do botão, pois ocupam a mesma faixa.
       for (const option of languageOptions) {
         if (J.hit(option)) {
           J.setLanguage(option.code);
@@ -396,9 +391,18 @@
           return;
         }
       }
-
+      if (J.hit(languageButton)) {
+        menuOpen = false;
+        return;
+      }
       // Fecha ao tocar fora do seletor, sem bloquear os demais botões.
       if (J.taps.length) menuOpen = false;
+      return;
+    }
+
+    if (J.hit(languageButton)) {
+      menuOpen = true;
+      J.audio && J.audio.sfx('cursor');
     }
   }
 
