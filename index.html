@@ -21,11 +21,22 @@
     <input id="fTeam" maxlength="30" autocapitalize="characters" spellcheck="false" enterkeyhint="search" aria-label="Equipe" placeholder="BUSCAR EQUIPE..." role="combobox" aria-autocomplete="list" aria-controls="teamList" aria-expanded="false">
     <div id="teamList" role="listbox"></div>
   </form>
+  <div id="languageControl" hidden>
+    <label for="languageSelect">IDIOMA:</label>
+
+    <select id="languageSelect">
+      <option value="pt">🇧🇷 PT</option>
+      <option value="en">🇺🇸 EN</option>
+      <option value="es">🇪🇸 ES</option>
+    </select>
+  </div>
   <div id="crt"></div>
 </div>
 <div id="rotate"><div class="phone"></div><p>GIRE O CELULAR</p></div>
 
 <script src="js/engine.js"></script>
+<script src="js/idioma.js"></script>
+<script src="js/audio.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/art.js"></script>
 <script src="js/data.js"></script>
