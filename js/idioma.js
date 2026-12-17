@@ -362,37 +362,99 @@
     document.documentElement.lang =
       lang === 'pt' ? 'pt-BR' : lang;
 
-    const select = document.getElementById('languageSelect');
-
-    if (select && select.value !== lang) {
-      select.value = lang;
-    }
   };
 
-  // Configura o seletor de idioma.
-  const select = document.getElementById('languageSelect');
+  // Seletor desenhado diretamente no canvas: mantém a estética pixel art.
+  // A posição fica abaixo dos ícones de áudio/tela cheia, sem cobri-los.
+  const allowedScenes = new Set(['personagem', 'missao']);
+  const languageButton = { x: 255, y: 23, w: 61, h: 10 };
+  const languageOptions = [
+    { code: 'pt', label: 'PT', x: 177, y: 23, w: 44, h: 10 },
+    { code: 'en', label: 'EN', x: 223, y: 23, w: 44, h: 10 },
+    { code: 'es', label: 'ES', x: 269, y: 23, w: 44, h: 10 }
+  ];
+  let menuOpen = false;
 
-  if (select) {
-    select.value = J.language;
+  function updateLanguageControl() {
+    if (!allowedScenes.has(J.sceneName)) {
+      menuOpen = false;
+      return;
+    }
 
-    select.addEventListener('change', () => {
-      J.setLanguage(select.value);
-    });
+    if (menuOpen) {
+      // As opções são verificadas antes do botão, pois ocupam a mesma faixa.
+      for (const option of languageOptions) {
+        if (J.hit(option)) {
+          J.setLanguage(option.code);
+          menuOpen = false;
+          J.audio && J.audio.sfx('confirm');
+          return;
+        }
+      }
+      if (J.hit(languageButton)) {
+        menuOpen = false;
+        return;
+      }
+      // Fecha ao tocar fora do seletor, sem bloquear os demais botões.
+      if (J.taps.length) menuOpen = false;
+      return;
+    }
+
+    if (J.hit(languageButton)) {
+      menuOpen = true;
+      J.audio && J.audio.sfx('cursor');
+    }
   }
 
-  J.setLanguage(J.language);
+  function drawLanguageControl() {
+    if (!allowedScenes.has(J.sceneName)) return;
 
-  // Mostra o seletor somente no menu inicial.
+    if (menuOpen) {
+      for (const option of languageOptions) {
+        const active = J.language === option.code;
+        J.box(option.x, option.y, option.w, option.h,
+          active ? '#e8243c' : '#14183a',
+          active ? '#ffe14d' : '#fff');
+        J.text(option.label, option.x + option.w / 2, option.y + 2, {
+          align: 'center', color: '#fff', shadow: true
+        });
+      }
+      return;
+    }
+
+    J.box(languageButton.x, languageButton.y, languageButton.w, languageButton.h,
+      '#14183a', '#fff');
+    J.text('IDIOMA ' + J.language.toUpperCase(), languageButton.x + languageButton.w / 2,
+      languageButton.y + 2, { align: 'center', color: '#ffe14d', shadow: true });
+  }
+
+  // Encaixa o controle no ciclo das duas telas desejadas.
   const originalSwitchNow = J.switchNow;
-
   J.switchNow = function (name, params) {
     originalSwitchNow.call(J, name, params);
+    menuOpen = false;
 
-    const control = document.getElementById('languageControl');
+    const scene = J.scene;
+    if (!scene || scene._languageControlWrapped) return;
+    scene._languageControlWrapped = true;
 
-    if (control) {
-      control.hidden = name !== 'intro';
+    if (typeof scene.update === 'function') {
+      const originalUpdate = scene.update;
+      scene.update = function (...args) {
+        updateLanguageControl();
+        return originalUpdate.apply(this, args);
+      };
+    }
+
+    if (typeof scene.draw === 'function') {
+      const originalDraw = scene.draw;
+      scene.draw = function (...args) {
+        const result = originalDraw.apply(this, args);
+        drawLanguageControl();
+        return result;
+      };
     }
   };
 
+  J.setLanguage(J.language);
 })();
