@@ -123,7 +123,7 @@ J.scenes.resultado = {
       // nenhum brinde ainda: mensagem de incentivo
       ART.drawGift(c, 'tattoo', PX + 8, 115, J.blink(40));
       J.text('QUASE LÁ!', PX + 34, 111, { color: '#ffe14d' });
-      J.wrap('CONCLUA A FASE 1 PARA GANHAR A TATUAGEM DA JUSTICE!', 23).forEach((l, i) => J.text(l, PX + 34, 120 + i * 8, { color: '#fff' }));
+      J.wrap(J.tr('CONCLUA A FASE 1 PARA GANHAR A TATUAGEM DA JUSTICE!'), 23).forEach((l, i) => J.text(l, PX + 34, 120 + i * 8, { color: '#fff' }));
     } else {
       ['tattoo', 'keychain', 'pin'].forEach((g, i) => {
         const on = got.includes(g), y = 109 + i * 13, info = ART.GIFTS[g];

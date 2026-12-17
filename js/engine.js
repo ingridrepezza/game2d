@@ -206,10 +206,10 @@ function buildAtlas(color) {
   return c;
 }
 const GIDX = {}; GLYPHS.forEach((g, i) => GIDX[g] = i);
-J.textWidth = (s, sc = 1) => String(s).length * 6 * sc - sc;
+J.textWidth = (s, sc = 1) => (J.tr ? J.tr(String(s)) : String(s)).length * 6 * sc - sc;
 // desenha texto. opts: {color, scale, align:'left'|'center'|'right', shadow}
 J.text = function (s, x, y, opts = {}) {
-  s = String(s);
+  s = J.tr ? J.tr(String(s)) : String(s); // tradução (js/idiomas.js)
   const sc = opts.scale || 1, color = opts.color || '#fff';
   s = s.replace(/[a-wyzà-ÿ]/g, c => c.toUpperCase()).replace(/—/g, '-');
   const w = J.textWidth(s, sc);
@@ -282,8 +282,8 @@ J.switchNow = function (name, params = {}) {
 // ---------- pausa (global durante missões) ----------
 J.paused = false; J.pauseSel = 0;
 J.pauseItems = () => ['CONTINUAR', 'RECOMEÇAR MISSÃO', 'SOM: ' + (J.settings.muted ? 'DESLIGADO' : 'LIGADO'),
-  'EFEITO TV ANTIGA: ' + (J.settings.crt ? 'LIGADO' : 'DESLIGADO'), 'SAIR PARA O MENU'];
-J.pauseRect = i => ({ x: 70, y: 56 + i * 18, w: 180, h: 15 });
+  'EFEITO TV ANTIGA: ' + (J.settings.crt ? 'LIGADO' : 'DESLIGADO'), 'IDIOMA: ' + (J.lang ? J.lang.names[J.lang.cur] : 'PORTUGUÊS'), 'SAIR PARA O MENU'];
+J.pauseRect = i => ({ x: 70, y: 50 + i * 18, w: 180, h: 15 });
 function updatePause() {
   const items = J.pauseItems();
   if (J.pressed.up) { J.pauseSel = (J.pauseSel + items.length - 1) % items.length; J.audio.sfx('cursor'); }
@@ -298,11 +298,12 @@ function updatePause() {
   else if (act === 1) { J.paused = false; J.audio.resumeMusic(); J.go(J.sceneName, J.scene.params); }
   else if (act === 2) { J.audio.setMuted(!J.settings.muted); }
   else if (act === 3) { J.settings.crt = !J.settings.crt; J.saveSettings(); }
-  else if (act === 4) { J.paused = false; J.go('missao'); }
+  else if (act === 4) { J.lang && J.lang.next(); }
+  else if (act === 5) { J.paused = false; J.go('missao'); }
 }
 function drawPause() {
   J.ctx.fillStyle = 'rgba(0,0,12,0.72)'; J.ctx.fillRect(0, 0, J.W, J.H);
-  J.text('PAUSA', 160, 26, { align: 'center', scale: 2, color: '#ffe14d', shadow: '#b0182c' });
+  J.text('PAUSA', 160, 22, { align: 'center', scale: 2, color: '#ffe14d', shadow: '#b0182c' });
   J.pauseItems().forEach((s, i) => {
     const r = J.pauseRect(i), on = i === J.pauseSel;
     if (on) J.box(r.x, r.y, r.w, r.h, '#e8243c', '#fff');

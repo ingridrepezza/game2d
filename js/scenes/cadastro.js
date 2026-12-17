@@ -39,10 +39,12 @@ J.scenes.cadastro = {
     this.tm.addEventListener('focus', this.onTeamFocus); this.tm.addEventListener('blur', this.onTeamBlur);
     this.tm.addEventListener('input', this.onTeamInput); this.tm.addEventListener('keydown', this.onTeamKey);
     this.list.addEventListener('pointerdown', this.onListDown);
+    J.lang.onChange = () => { if (this.list.classList.contains('open')) this.render(this.selected ? '' : this.tm.value); };
     if (!J.isTouch) setTimeout(() => (this.nm.value ? this.tm : this.nm).focus(), 400);
     J.audio.music('menu');
   },
   exit() {
+    J.lang.onChange = null;
     this.form.style.display = 'none'; J.typing = false; this.close();
     this.nm.removeEventListener('focus', this.onFocus); this.nm.removeEventListener('blur', this.onBlur);
     this.tm.removeEventListener('focus', this.onTeamFocus); this.tm.removeEventListener('blur', this.onTeamBlur);
@@ -65,11 +67,11 @@ J.scenes.cadastro = {
     this.hi = Math.min(this.hi, Math.max(0, this.shown.length - 1));
     this.list.textContent = '';
     if (!this.shown.length) {
-      const d = document.createElement('div'); d.className = 'none'; d.textContent = 'NENHUMA EQUIPE ENCONTRADA'; this.list.appendChild(d);
+      const d = document.createElement('div'); d.className = 'none'; d.textContent = J.lang.domText('none'); this.list.appendChild(d);
     }
     for (const t of this.shown) {
       const d = document.createElement('div'); d.dataset.t = t; d.setAttribute('role', 'option');
-      d.textContent = t === J.VISITANTE ? '★ VISITANTE (SEM EQUIPE)' : t;
+      d.textContent = t === J.VISITANTE ? J.lang.domText('visitor') : t;
       if (t === J.VISITANTE) d.className = 'vis';
       this.list.appendChild(d);
     }
@@ -109,6 +111,8 @@ J.scenes.cadastro = {
   update() {
     if (this.errT) this.errT--;
     if (this.loading) { J.taps = []; return; }
+    J.lang.pos = { x: 250, y: 162 };
+    if (J.lang.updateButtons()) return; // PT / EN / ES
     if (J.pressed.confirm) {
       if (document.activeElement === this.nm && !this.selected) { this.tm.focus(); return; }
       this.confirm(); return;
@@ -137,6 +141,7 @@ J.scenes.cadastro = {
     if (this.errT > 0 && (this.errT > 30 || J.blink(10))) J.text(this.err, 160, 118, { align: 'center', color: '#ff4d5e', shadow: true });
     J.drawButton(this.btn, true);
     J.drawButton(this.back, false);
+    J.lang.pos = { x: 250, y: 162 }; J.lang.drawButtons();
     if (this.loading) {
       J.rect(0, 0, J.W, J.H, 'rgba(5,6,20,0.8)');
       J.text(this.loadMsg || 'CARREGANDO PROGRESSO...', 160, 84, { align: 'center', color: this.loadMsg ? '#7af0a0' : '#fff', shadow: true });

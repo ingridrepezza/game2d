@@ -20,6 +20,8 @@ J.scenes.intro = {
     const target = Math.max(frac, Math.min(1, this.t / 300));
     this.loaded += (target - this.loaded) * 0.15;
     if (this.loaded > 0.985) this.ready = true;
+    J.lang.pos = { x: 4, y: 3 };
+    if (J.lang.updateButtons()) return; // PT / EN / ES
     if (!this.ready) { J.taps = []; return; }
     if (J.pressed.confirm || J.pressed.jump || J.taps.length) {
       J.audio.unlock(); J.audio.sfx('confirm'); J.audio.music('menu');
@@ -42,6 +44,7 @@ J.scenes.intro = {
       J.box(b.x, b.y, b.w, b.h, '#e8243c', '#fff');
       J.text('PLAY', 160, b.y + 5, { align: 'center', scale: 2, color: '#fff', shadow: '#7a0a18' });
     }
+    J.lang.pos = { x: 4, y: 3 }; J.lang.drawButtons();
     J.text(J.isTouch ? 'TOQUE PARA COMEÇAR' : 'APERTE ENTER', 160, 172, { align: 'center', color: '#fff', shadow: true });
   }
 };

@@ -68,7 +68,7 @@ J.scenes.missao = {
     const m = D.MISSIONS[this.sel];
     J.rect(11, 105, 98, 56, '#fff'); c.drawImage(this.previews[this.sel], 12, 106, 96, 54);
     J.box(114, 105, 198, 52, 'rgba(20,24,58,0.9)', '#fff');
-    J.wrap(m.phrase, 30).forEach((l, i) => J.text(l, 120, 111 + i * 10, { color: '#fff' }));
+    J.wrap(J.tr(m.phrase), 30).forEach((l, i) => J.text(l, 120, 111 + i * 10, { color: '#fff' }));
     const best = D.myBest(this.sel + 1);
     const rec = best ? best.score + (this.sel === 2 ? ' (' + (best.tips || 0) + ' TIPS)' : ' (' + J.fmtTime(best.time || 0) + ')') : '---';
     J.text('SEU RECORDE: ' + rec, 120, 143, { color: '#ffe14d' });

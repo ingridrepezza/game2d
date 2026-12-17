@@ -27,7 +27,7 @@ J.Cutscene = class {
     if (J.hit(this.skipRect()) || J.pressed.back) { J.audio.sfx('confirm'); this.i = this.steps.length; this.hideVideo(); this.done = true; this.onDone && this.onDone(); return; }
     const s = this.steps[this.i];
     if (s.video) { if (this.ended || (this.t > 30 && (J.pressed.confirm))) this.next(); return; }
-    const txt = s.lines[this.line];
+    const txt = J.tr(s.lines[this.line]);
     const adv = J.pressed.confirm || J.pressed.jump || J.taps.length > 0;
     J.taps = [];
     if (this.chars < txt.length) {
@@ -47,7 +47,7 @@ J.Cutscene = class {
     if (s.video) { c.clearRect(0, 0, J.W, J.H); }
     else {
       if (s.bg) s.bg(c, this.t); else J.rect(0, 0, J.W, J.H, '#000');
-      const txt = s.lines[this.line] || '';
+      const txt = J.tr(s.lines[this.line] || '');
       J.box(8, 122, 304, 50, '#14183a', '#fff');
       if (s.who) { J.box(14, 114, J.textWidth(s.who) + 10, 13, '#e8243c', '#fff'); J.text(s.who, 19, 117, { color: '#fff' }); }
       const lines = J.wrap(txt.slice(0, Math.floor(this.chars)), 48);

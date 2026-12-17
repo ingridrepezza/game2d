@@ -12,7 +12,7 @@
   ART.CHARS = [
     { id: 'sofia', name: 'SOFIA BERTÉ', role: 'DESIGNER', skin: '#f4c9a1', hair: '#9a5a2c', hl: '#e2b26a', style: 'wavy', freckles: true, lips: '#c8584a' },
     { id: 'felipe', name: 'FELIPE LEMOS', role: 'GERENTE DE PROJETOS', skin: '#f1c49b', hair: '#17161c', hl: '#3a3a48', style: 'short', glove: true },
-    { id: 'ana', name: 'ANA PAULA', role: 'BUSINESS', skin: '#f3c7a0', hair: '#6a3518', hl: '#8a4a24', style: 'long', glasses: 'round', freckles: true, lips: '#d0403c' },
+    { id: 'ana', name: 'ANA PAULÁ', role: 'BUSINESS', skin: '#f3c7a0', hair: '#6a3518', hl: '#8a4a24', style: 'long', glasses: 'round', freckles: true, lips: '#d0403c' },
     { id: 'raissa', name: 'RAÍSSA LOPES', role: 'PROJETOS', skin: '#f5cba6', hair: '#8c2f16', hl: '#b04a26', style: 'wavy', lips: '#e0402c', blush: true },
     { id: 'sara', name: 'SARA ARÃO', role: 'PROJETOS', skin: '#f2c8a0', hair: '#7a4020', hl: '#a05a2c', style: 'curlyEnds', lips: '#e0402c', blush: true },
     { id: 'matheus', name: 'MATHEUS WAQUED', role: 'PROGRAMADOR', skin: '#f1c49c', hair: '#5c3418', hl: '#7c4c26', style: 'volume', glasses: 'rect' },
