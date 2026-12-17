@@ -13,7 +13,7 @@ J.scenes.cadastro = {
     this.nm.value = D.profile.name || '';
     // equipe salva só vale se ainda estiver na lista (ou for visitante)
     this.selected = this.findTeam(D.profile.team) || null;
-    this.tm.value = this.selected || '';
+    this.tm.value = this.label(this.selected);
     this.form.style.display = 'block';
     this.err = ''; this.errT = 0; this.hi = 0; this.shown = []; this.loading = false;
     this.btn = { x: 110, y: 138, w: 100, h: 20, label: 'CONFIRMAR' };
@@ -39,7 +39,7 @@ J.scenes.cadastro = {
     this.tm.addEventListener('focus', this.onTeamFocus); this.tm.addEventListener('blur', this.onTeamBlur);
     this.tm.addEventListener('input', this.onTeamInput); this.tm.addEventListener('keydown', this.onTeamKey);
     this.list.addEventListener('pointerdown', this.onListDown);
-    J.lang.onChange = () => { if (this.list.classList.contains('open')) this.render(this.selected ? '' : this.tm.value); };
+    J.lang.onChange = () => { if (this.selected) this.tm.value = this.label(this.selected); if (this.list.classList.contains('open')) this.render(this.selected ? '' : this.tm.value); };
     if (!J.isTouch) setTimeout(() => (this.nm.value ? this.tm : this.nm).focus(), 400);
     J.audio.music('menu');
   },
@@ -55,7 +55,7 @@ J.scenes.cadastro = {
   // busca sem acento, por nome ou número
   findTeam(t) {
     const n = J.data.norm(t); if (!n || n === 'x') return null;
-    if (n === J.data.norm(J.VISITANTE)) return J.VISITANTE;
+    if (n === J.data.norm(J.VISITANTE) || n === J.data.norm(J.tr(J.VISITANTE))) return J.VISITANTE;
     return this.teams.find(x => J.data.norm(x) === n) || null;
   },
   render(q) {
@@ -63,7 +63,8 @@ J.scenes.cadastro = {
     const words = nq ? nq.split(' ') : [];
     const match = t => { const nt = J.data.norm(t).replace(/-/g, ' '); return words.every(w => nt.includes(w)); };
     const res = this.teams.filter(match).slice(0, 60);
-    this.shown = (!nq || match(J.VISITANTE) || 'visitante'.startsWith(nq) ? [J.VISITANTE] : []).concat(res);
+    const vis = J.data.norm(J.tr(J.VISITANTE)).replace(/-/g, ' ');
+    this.shown = (!nq || match(J.VISITANTE) || 'visitante'.startsWith(nq) || vis.startsWith(nq) ? [J.VISITANTE] : []).concat(res);
     this.hi = Math.min(this.hi, Math.max(0, this.shown.length - 1));
     this.list.textContent = '';
     if (!this.shown.length) {
@@ -82,9 +83,11 @@ J.scenes.cadastro = {
     [...this.list.querySelectorAll('[data-t]')].forEach((d, i) => d.classList.toggle('on', i === this.hi));
     const on = this.list.querySelector('.on'); if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest' });
   },
+  // texto que aparece no campo (o visitante aparece no idioma escolhido)
+  label(t) { return !t ? '' : t === J.VISITANTE ? J.tr(J.VISITANTE) : t; },
   close() { if (this.list) { this.list.classList.remove('open'); this.tm.setAttribute('aria-expanded', 'false'); } },
   pick(t) {
-    this.selected = t; this.tm.value = t; this.close(); J.audio.sfx('cursor');
+    this.selected = t; this.tm.value = this.label(t); this.close(); J.audio.sfx('cursor');
     this.tm.blur();
   },
   confirm() {
